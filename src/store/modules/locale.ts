@@ -1,59 +1,51 @@
+// src/store/modules/locale.ts
 import { defineStore } from 'pinia'
 import { store } from '../index'
-import zhCn from 'element-plus/es/locale/lang/zh-cn'
-import en from 'element-plus/es/locale/lang/en'
+
+import ptBrEl from 'element-plus/es/locale/lang/pt-br'
+import enEl from 'element-plus/es/locale/lang/en'
+
 import { useStorage } from '@/hooks/web/useStorage'
 import { LocaleDropdownType } from '@/components/LocaleDropdown'
 
 const { getStorage, setStorage } = useStorage('localStorage')
 
-const elLocaleMap = {
-  'zh-CN': zhCn,
-  en: en
-}
+export const localeOptions: LocaleDropdownType[] = [
+  { lang: 'ptBr', name: 'Português' },
+  { lang: 'en', name: 'English' }
+]
+
+const elLocaleObj = { ptBr: ptBrEl, en: enEl }
+
 interface LocaleState {
-  currentLocale: LocaleDropdownType
+  currentLocale: LocaleDropdownType & { elLocale: typeof ptBrEl }
   localeMap: LocaleDropdownType[]
 }
 
 export const useLocaleStore = defineStore('locales', {
   state: (): LocaleState => {
+    const saved = getStorage('lang')
+    const valid = localeOptions.map((o) => o.lang)
+    const lang = valid.includes(saved) ? saved : 'ptBr'
+
+    const option = localeOptions.find((o) => o.lang === lang)!
     return {
       currentLocale: {
-        lang: getStorage('lang') || 'zh-CN',
-        elLocale: elLocaleMap[getStorage('lang') || 'zh-CN']
+        ...option,
+        elLocale: elLocaleObj[lang]
       },
-      // 多语言
-      localeMap: [
-        {
-          lang: 'zh-CN',
-          name: '简体中文'
-        },
-        {
-          lang: 'en',
-          name: 'English'
-        }
-      ]
-    }
-  },
-  getters: {
-    getCurrentLocale(): LocaleDropdownType {
-      return this.currentLocale
-    },
-    getLocaleMap(): LocaleDropdownType[] {
-      return this.localeMap
+      localeMap: localeOptions
     }
   },
   actions: {
-    setCurrentLocale(localeMap: LocaleDropdownType) {
-      // this.locale = Object.assign(this.locale, localeMap)
-      this.currentLocale.lang = localeMap?.lang
-      this.currentLocale.elLocale = elLocaleMap[localeMap?.lang]
-      setStorage('lang', localeMap?.lang)
+    setCurrentLocale(option: LocaleDropdownType) {
+      this.currentLocale = {
+        ...option,
+        elLocale: elLocaleObj[option.lang]
+      }
+      setStorage('lang', option.lang)
     }
   }
 })
 
-export const useLocaleStoreWithOut = () => {
-  return useLocaleStore(store)
-}
+export const useLocaleStoreWithOut = () => useLocaleStore(store)

@@ -1,46 +1,37 @@
-// 获取传入的值的类型
-const getValueType = (value: any) => {
-  const type = Object.prototype.toString.call(value)
-  return type.slice(8, -1)
-}
-
 export const useStorage = (type: 'sessionStorage' | 'localStorage' = 'sessionStorage') => {
+  const storage = window[type]
+
   const setStorage = (key: string, value: any) => {
-    const valueType = getValueType(value)
-    window[type].setItem(key, JSON.stringify({ type: valueType, value }))
+    storage.setItem(key, JSON.stringify(value))
   }
 
-  const getStorage = (key: string) => {
-    const value = window[type].getItem(key)
-    if (value) {
-      const { value: val } = JSON.parse(value)
-      return val
-    } else {
-      return value
+  const getStorage = (key: string): any => {
+    const raw = storage.getItem(key)
+    if (raw === null) return undefined
+
+    try {
+      const parsed = JSON.parse(raw)
+      if (parsed && typeof parsed === 'object' && 'value' in parsed) {
+        return parsed.value
+      }
+      return parsed
+    } catch {
+      return raw
     }
   }
 
   const removeStorage = (key: string) => {
-    window[type].removeItem(key)
+    storage.removeItem(key)
   }
 
   const clear = (excludes?: string[]) => {
-    // 获取排除项
-    const keys = Object.keys(window[type])
+    const keys = Object.keys(storage)
     const defaultExcludes = ['dynamicRouter', 'serverDynamicRouter']
-    const excludesArr = excludes ? [...excludes, ...defaultExcludes] : defaultExcludes
-    const excludesKeys = excludesArr ? keys.filter((key) => !excludesArr.includes(key)) : keys
-    // 排除项不清除
-    excludesKeys.forEach((key) => {
-      window[type].removeItem(key)
+    const skip = new Set([...(excludes || []), ...defaultExcludes])
+    keys.forEach((k) => {
+      if (!skip.has(k)) storage.removeItem(k)
     })
-    // window[type].clear()
   }
 
-  return {
-    setStorage,
-    getStorage,
-    removeStorage,
-    clear
-  }
+  return { setStorage, getStorage, removeStorage, clear }
 }

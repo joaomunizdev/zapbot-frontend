@@ -4,30 +4,29 @@ import { useLocaleStoreWithOut } from '@/store/modules/locale'
 import type { I18n, I18nOptions } from 'vue-i18n'
 import { setHtmlPageLang } from './helper'
 
-export let i18n: ReturnType<typeof createI18n>
+const modules = import.meta.glob('../../locales/*.ts', { eager: true })
 
-const createI18nOptions = async (): Promise<I18nOptions> => {
+const messages: Record<string, any> = {}
+for (const path in modules) {
+  const file = path.match(/\/([\w-]+)\.ts$/)![1]
+  const key = file === 'pt-br' ? 'ptBr' : file
+  messages[key] = (modules[path] as any).default
+}
+
+export let i18n: I18n
+
+function createI18nOptions(): I18nOptions {
   const localeStore = useLocaleStoreWithOut()
-  const locale = localeStore.getCurrentLocale
-  const localeMap = localeStore.getLocaleMap
-  const defaultLocal = await import(`../../locales/${locale.lang}.ts`)
-  const message = defaultLocal.default ?? {}
+  const { currentLocale, localeMap } = localeStore
 
-  setHtmlPageLang(locale.lang)
-
-  localeStore.setCurrentLocale({
-    lang: locale.lang
-    // elLocale: elLocal
-  })
+  setHtmlPageLang(currentLocale.lang)
 
   return {
     legacy: false,
-    locale: locale.lang,
-    fallbackLocale: locale.lang,
-    messages: {
-      [locale.lang]: message
-    },
-    availableLocales: localeMap.map((v) => v.lang),
+    locale: currentLocale.lang,
+    fallbackLocale: currentLocale.lang,
+    messages,
+    availableLocales: localeMap.map((o) => o.lang),
     sync: true,
     silentTranslationWarn: true,
     missingWarn: false,
@@ -35,8 +34,7 @@ const createI18nOptions = async (): Promise<I18nOptions> => {
   }
 }
 
-export const setupI18n = async (app: App<Element>) => {
-  const options = await createI18nOptions()
-  i18n = createI18n(options) as I18n
+export function setupI18n(app: App) {
+  i18n = createI18n(createI18nOptions()) as I18n
   app.use(i18n)
 }

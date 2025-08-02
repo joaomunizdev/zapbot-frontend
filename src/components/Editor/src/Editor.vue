@@ -8,8 +8,7 @@ import { ElMessage } from 'element-plus'
 import { useLocaleStore } from '@/store/modules/locale'
 
 const localeStore = useLocaleStore()
-
-const currentLocale = computed(() => localeStore.getCurrentLocale)
+const currentLocale = computed(() => localeStore.currentLocale)
 
 i18nChangeLanguage(unref(currentLocale).lang)
 

@@ -6,11 +6,11 @@ import '@/plugins/unocss'
 // 导入全局的svg图标
 import '@/plugins/svgIcon'
 
-// 初始化多语言
-import { setupI18n } from '@/plugins/vueI18n'
-
 // 引入状态管理
 import { setupStore } from '@/store'
+
+// 初始化多语言
+import { setupI18n } from '@/plugins/vueI18n'
 
 // 全局组件
 import { setupGlobCom } from '@/components'

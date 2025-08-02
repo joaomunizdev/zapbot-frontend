@@ -40,7 +40,7 @@ const TIME_AGO_MESSAGE_MAP: {
 export const useTimeAgo = (time: Date | number | string) => {
   const localeStore = useLocaleStoreWithOut()
 
-  const currentLocale = computed(() => localeStore.getCurrentLocale)
+  const currentLocale = computed(() => localeStore.currentLocale)
 
   const timeAgo = useTimeAgoCore(time, {
     messages: TIME_AGO_MESSAGE_MAP[unref(currentLocale).lang]
