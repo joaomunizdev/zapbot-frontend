@@ -2,9 +2,10 @@
 import { computed, defineComponent, unref } from 'vue'
 import { useAppStore } from '@/store/modules/app'
 import { Backtop } from '@/components/Backtop'
-import { Setting } from '@/components/Setting'
+//import { Setting } from '@/components/Setting'
 import { useRenderLayout } from './components/useRenderLayout'
 import { useDesign } from '@/hooks/web/useDesign'
+//import component from 'virtual:svg-icons-register'
 
 const { getPrefixCls } = useDesign()
 
@@ -20,7 +21,8 @@ const collapse = computed(() => appStore.getCollapse)
 
 const layout = computed(() => appStore.getLayout)
 
-const hideSetting = computed(() => import.meta.env.VITE_HIDE_GLOBAL_SETTING === 'true')
+//Change theme component
+//const hideSetting = computed(() => import.meta.env.VITE_HIDE_GLOBAL_SETTING === 'true')
 
 const handleClickOutside = () => {
   appStore.setCollapse(true)
@@ -58,7 +60,7 @@ export default defineComponent({
 
         <Backtop></Backtop>
 
-        {!unref(hideSetting) && <Setting></Setting>}
+        {/* {!unref(hideSetting) && <Setting></Setting>} */}
       </section>
     )
   }
