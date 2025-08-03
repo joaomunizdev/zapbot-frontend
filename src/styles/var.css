@@ -1,4 +1,6 @@
 :root {
+  --el-color-primary: #3d81c0 !important;
+
   --login-bg-color: #293146;
 
   /* left menu start */

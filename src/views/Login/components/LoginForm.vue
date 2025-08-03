@@ -11,7 +11,7 @@ import { useRouter } from 'vue-router'
 import type { RouteLocationNormalizedLoaded, RouteRecordRaw } from 'vue-router'
 import { UserType } from '@/api/login/types'
 import { useValidator } from '@/hooks/web/useValidator'
-import { Icon } from '@/components/Icon'
+//import { Icon } from '@/components/Icon'
 import { useUserStore } from '@/store/modules/user'
 import { BaseButton } from '@/components/Button'
 
@@ -118,14 +118,14 @@ const schema = reactive<FormSchema[]>([
                 <BaseButton
                   loading={loading.value}
                   type="primary"
-                  class="w-[100%]"
+                  class="w-[100%] btn-default"
                   onClick={signIn}
                 >
                   {t('login.login')}
                 </BaseButton>
               </div>
               <div class="w-[100%] mt-15px">
-                <BaseButton class="w-[100%]" onClick={toRegister}>
+                <BaseButton class="w-[100%] btn-secondary" onClick={toRegister}>
                   {t('login.register')}
                 </BaseButton>
               </div>
@@ -134,8 +134,8 @@ const schema = reactive<FormSchema[]>([
         }
       }
     }
-  },
-  {
+  }
+  /* {
     field: 'other',
     component: 'Divider',
     label: t('login.otherLogin'),
@@ -188,10 +188,10 @@ const schema = reactive<FormSchema[]>([
         }
       }
     }
-  }
+  } */
 ])
 
-const iconSize = 30
+//const iconSize = 30
 
 const remember = ref(userStore.getRememberMe)
 
@@ -211,9 +211,9 @@ const { getFormData, getElFormExpose, setValues } = formMethods
 
 const loading = ref(false)
 
-const iconColor = '#999'
+/* const iconColor = '#999'
 
-const hoverColor = 'var(--el-color-primary)'
+const hoverColor = 'var(--el-color-primary)' */
 
 const redirect = ref<string>('')
 
