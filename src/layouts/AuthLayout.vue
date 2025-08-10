@@ -1,19 +1,23 @@
 <template>
   <div class="background-auth">
-    <el-container class="container-main">
+    <div class="container-main">
       <router-view />
-    </el-container>
+    </div>
   </div>
 </template>
 
 <style lang="scss">
 .background-auth {
-  background-color: #ccc;
   min-height: 100vh;
   display: flex;
   justify-content: center;
+  background-image: url(../assets/bgzapflux.png);
+  background-size: cover;
   .container-main {
-    width: 1000px !important;
+    width: 80vw;
+    display: flex;
+    justify-content: center;
+    align-items: center;
   }
 }
 </style>

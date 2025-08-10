@@ -6,3 +6,100 @@ body {
   margin: 0;
   box-sizing: border-box;
 }
+
+/* ===== Utilities SCSS ===== */
+
+$space-base: 0.25rem !default;
+
+@function space($i) {
+  @return $i * $space-base;
+}
+
+//Mixins to padding and margins
+@mixin make-spacing($prefix, $prop) {
+  @for $i from 1 through 10 {
+    .#{$prefix}a-#{$i} {
+      #{$prop}: space($i) !important;
+    }
+
+    .#{$prefix}x-#{$i} {
+      #{$prop}-inline-start: space($i) !important;
+      #{$prop}-inline-end: space($i) !important;
+    }
+
+    .#{$prefix}y-#{$i} {
+      #{$prop}-block-start: space($i) !important;
+      #{$prop}-block-end: space($i) !important;
+    }
+
+    .#{$prefix}t-#{$i} {
+      #{$prop}-block-start: space($i) !important;
+    }
+    .#{$prefix}b-#{$i} {
+      #{$prop}-block-end: space($i) !important;
+    }
+    .#{$prefix}s-#{$i} {
+      #{$prop}-inline-start: space($i) !important;
+    }
+    .#{$prefix}e-#{$i} {
+      #{$prop}-inline-end: space($i) !important;
+    }
+  }
+}
+@include make-spacing('m', 'margin');
+@include make-spacing('p', 'padding');
+
+// Texts
+.text-center {
+  text-align: center !important;
+}
+.text-end {
+  text-align: right !important;
+}
+.text-start {
+  text-align: left !important;
+}
+.fs-65 {
+  font-size: 0.65rem;
+}
+.fs-08 {
+  font-size: 0.8rem;
+}
+.fs-1 {
+  font-size: 1rem;
+}
+
+//Widths
+.w-100 {
+  width: 100% !important;
+}
+.w-50 {
+  width: 50% !important;
+}
+
+//Display
+.d-flex {
+  display: flex !important;
+}
+.d-block {
+  display: block !important;
+}
+.d-none {
+  display: none !important;
+}
+
+//Align
+.justify-center {
+  justify-content: center !important;
+}
+.align-center {
+  align-items: center !important;
+}
+
+//Border
+.border {
+  border: 1px solid var(--el-color-primary);
+}
+.radius {
+  border-radius: 0.5rem;
+}

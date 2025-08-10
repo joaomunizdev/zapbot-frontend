@@ -19,8 +19,9 @@ const routes = [
   },
   {
     path: '/',
-    name: '',
+    name: 'root',
     component: DefaultLayout,
+    redirect: '/home',
     children: [
       {
         path: '/home',
