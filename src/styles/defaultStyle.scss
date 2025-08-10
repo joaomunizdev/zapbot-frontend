@@ -1,3 +1,4 @@
+@use './variables.scss';
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap');
 *,
 body {
@@ -50,6 +51,10 @@ $space-base: 0.25rem !default;
 @include make-spacing('p', 'padding');
 
 // Texts
+span {
+  font-size: 1rem;
+  color: var(--text-color);
+}
 .text-center {
   text-align: center !important;
 }

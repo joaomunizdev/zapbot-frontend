@@ -18,7 +18,7 @@
           <el-button :icon="ArrowDownBold" class="dropdown-user"> </el-button>
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item>Sair</el-dropdown-item>
+              <el-dropdown-item @click="router.push('login')">Sair</el-dropdown-item>
             </el-dropdown-menu>
           </template>
         </el-dropdown>
@@ -28,6 +28,8 @@
 </template>
 <script lang="ts" setup>
 import { ArrowDownBold } from '@element-plus/icons-vue'
+import { useRouter } from 'vue-router'
+const router = useRouter()
 </script>
 <style lang="scss">
 header {
@@ -36,6 +38,7 @@ header {
   .name-page {
     font-size: 1.2rem;
     font-weight: 500;
+    color: var(--text-color);
   }
   .type-plan {
     background-color: var(--el-color-primary);

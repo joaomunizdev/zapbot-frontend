@@ -18,6 +18,6 @@ import AppSidebar from '@/components/AppSidebar.vue'
   left: 210px;
   min-width: calc(100vw - 210px);
   min-height: 91.5vh;
-  background-color: red;
+  background-color: #edf3f8;
 }
 </style>

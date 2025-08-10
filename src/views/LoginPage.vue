@@ -8,7 +8,7 @@
         <el-col :span="24" class="text-center pt-3">
           <span class="welcome">Seja Bem Vindo ao ZapFlux</span>
         </el-col>
-        <el-col :span="24" class="px-7 pt-5">
+        <el-col :span="24" class="px-7 pt-7">
           <el-input v-model="user.name" placeholder="Please input" clearable />
         </el-col>
         <el-col :span="24" class="px-7 pt-4"></el-col>
@@ -21,7 +21,7 @@
           />
         </el-col>
         <el-col :span="24" class="px-7 pt-1 text-end">
-          <span class="fs-08 remember-link">Esqueci Senha</span></el-col
+          <span class="fs-085 remember-link">Esqueci Senha</span></el-col
         >
         <el-col :span="24" class="px-7 pt-3">
           <el-button type="primary" class="w-100" @click="router.push('/home')">Entrar</el-button>
@@ -45,14 +45,19 @@ const router = useRouter()
 </script>
 <style lang="scss">
 .box-login {
-  width: 45vw;
-  height: 45vh;
+  width: 40vw;
+  height: 48vh;
   border: 1px solid var(--el-color-primary);
   background-color: #f9fdff;
   .welcome {
     color: var(--el-color-primary);
     font-weight: 500;
     font-size: 0.95rem;
+  }
+  .el-button {
+    span {
+      color: var(--white) !important;
+    }
   }
 }
 .remember-link {
