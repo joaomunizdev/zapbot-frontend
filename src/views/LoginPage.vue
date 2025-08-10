@@ -24,7 +24,7 @@
           <span class="fs-08 remember-link">Esqueci Senha</span></el-col
         >
         <el-col :span="24" class="px-7 pt-3">
-          <el-button type="primary" class="w-100">Entrar</el-button>
+          <el-button type="primary" class="w-100" @click="router.push('/home')">Entrar</el-button>
         </el-col>
       </el-row>
     </el-row>
@@ -32,10 +32,16 @@
 </template>
 <script lang="ts" setup>
 import { ref } from 'vue'
-const user = ref({
+import { useRouter } from 'vue-router'
+interface User {
+  name: string
+  password: string
+}
+const user = ref<User>({
   name: '',
   password: '',
 })
+const router = useRouter()
 </script>
 <style lang="scss">
 .box-login {
