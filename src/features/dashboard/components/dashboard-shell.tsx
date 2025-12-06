@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 
 const links = [
+  { href: "/dashboard/whatsapp", label: "WhatsApp" },
   { href: "/dashboard/instance", label: "Instância" },
   { href: "/dashboard/messages", label: "Mensagens Customizadas" },
   { href: "/dashboard/flows", label: "Flows" }
