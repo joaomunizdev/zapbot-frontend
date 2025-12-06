@@ -19,6 +19,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import {
   Form,
   FormControl,
   FormDescription,
@@ -316,81 +322,88 @@ export default function WhatsAppPage() {
                   </FormItem>
                 )}
               />
-              <div className="grid gap-3 sm:grid-cols-2">
-                <FormField
-                  control={createForm.control}
-                  name="integration_type"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Integração</FormLabel>
-                      <FormControl>
-                        <select
-                          className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                          value={field.value}
-                          onChange={field.onChange}
-                        >
-                          <option value="WHATSAPP-BAILEYS">
-                            WHATSAPP-BAILEYS
-                          </option>
-                          <option value="WHATSAPP-BUSINESS">
-                            WHATSAPP-BUSINESS
-                          </option>
-                        </select>
-                      </FormControl>
-                      <FormDescription className="text-xs">
-                        Baileys: WhatsApp comum. Business: WhatsApp Business
-                        oficial.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={createForm.control}
-                  name="msg_call"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Mensagem de ligação</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+              <FormField
+                control={createForm.control}
+                name="integration_type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Tipo de WhatsApp</FormLabel>
+                    <FormControl>
+                      <select
+                        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        value={field.value}
+                        onChange={field.onChange}
+                      >
+                        <option value="WHATSAPP-BAILEYS">
+                          Comum
+                        </option>
+                        <option value="WHATSAPP-BUSINESS">
+                          Business
+                        </option>
+                      </select>
+                    </FormControl>
+                    <FormDescription className="text-xs">
+                      Comum: WhatsApp comum. Business: WhatsApp Business oficial.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                {(
-                  [
-                    "qr_code",
-                    "reject_call",
-                    "ignore_groups",
-                    "always_online",
-                    "read_messages",
-                    "read_status",
-                  ] as const
-                ).map((key) => (
-                  <FormField
-                    key={key}
-                    control={createForm.control}
-                    name={key}
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-center justify-between rounded-xl border bg-background/60 px-3 py-2">
-                        <FormLabel className="text-xs font-semibold uppercase tracking-widest">
-                          {key.replaceAll("_", " ")}
-                        </FormLabel>
-                        <FormControl>
-                          <Switch
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
+              <Accordion type="single" collapsible className="w-full">
+                <AccordionItem value="advanced">
+                  <AccordionTrigger>Configurações Avançadas</AccordionTrigger>
+                  <AccordionContent>
+                    <div className="space-y-4">
+                      <FormField
+                        control={createForm.control}
+                        name="msg_call"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Mensagem de ligação</FormLabel>
+                            <FormControl>
+                              <Input {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {(
+                          [
+                            "qr_code",
+                            "reject_call",
+                            "ignore_groups",
+                            "always_online",
+                            "read_messages",
+                            "read_status",
+                          ] as const
+                        ).map((key) => (
+                          <FormField
+                            key={key}
+                            control={createForm.control}
+                            name={key}
+                            render={({ field }) => (
+                              <FormItem className="flex flex-row items-center justify-between rounded-xl border bg-background/60 px-3 py-2">
+                                <FormLabel className="text-xs font-semibold uppercase tracking-widest">
+                                  {key.replaceAll("_", " ")}
+                                </FormLabel>
+                                <FormControl>
+                                  <Switch
+                                    checked={field.value}
+                                    onCheckedChange={field.onChange}
+                                  />
+                                </FormControl>
+                              </FormItem>
+                            )}
                           />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                ))}
-              </div>
+                        ))}
+                      </div>
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
 
               <Button
                 type="submit"
