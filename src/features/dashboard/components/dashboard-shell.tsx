@@ -4,8 +4,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { API_BASE_URL } from "@/lib/api-client";
 import { useAuth } from "@/features/auth/context/auth-context";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
@@ -57,9 +55,6 @@ export function DashboardShell({ children }: DashboardShellProps) {
         </nav>
         <div className="mt-auto space-y-2">
           <ThemeToggle className="w-full" />
-          <Badge variant="secondary" className="w-full justify-center text-xs">
-            {API_BASE_URL}
-          </Badge>
           <Button variant="outline" className="w-full" onClick={handleLogout}>
             Sair
           </Button>

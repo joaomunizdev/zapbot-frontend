@@ -43,7 +43,7 @@ export default function RootLayout({
           })();`}
         </Script>
       </head>
-      <body className={cn(inter.className, "min-h-screen bg-muted/40")}>
+      <body className={cn(inter.className, "min-h-screen bg-muted/40")} suppressHydrationWarning>
         <Providers>
           <PageLoader />
           {children}
