@@ -1,5 +1,5 @@
-import { useMutation } from "@tanstack/react-query";
-import { createEvolutionInstance, getInstanceQr, getInstanceState, sendInstanceMessage } from "../api/evolution";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { createEvolutionInstance, getInstanceQr, getInstanceState, listInstances, sendInstanceMessage } from "../api/evolution";
 import { useAuth } from "@/features/auth/context/auth-context";
 import type { CreateEvolutionApiInstancePayload, SendInstanceMessagePayload } from "@/lib/types";
 import { useToast } from "@/components/ui/use-toast";
@@ -79,5 +79,18 @@ export function useInstanceQrMutation() {
       assertToken(token);
       return getInstanceQr(instance, token, tokenType);
     }
+  });
+}
+
+export function useInstancesQuery() {
+  const { token, tokenType, isAuthenticated } = useAuth();
+
+  return useQuery({
+    queryKey: ["evolution:instances"],
+    queryFn: () => {
+      assertToken(token);
+      return listInstances(token, tokenType);
+    },
+    enabled: isAuthenticated
   });
 }

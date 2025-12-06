@@ -1,17 +1,473 @@
+"use client";
+
+import Image from "next/image";
+import { useCallback, useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
+import { Plus } from "lucide-react";
 import { FeatureCard } from "@/features/shared/components/feature-card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  useCreateInstanceMutation,
+  useInstanceQrMutation,
+  useInstanceStateMutation,
+  useInstancesQuery,
+} from "@/features/evolution/hooks/use-evolution";
+import type { Instance, GetConnectionQrCodeResponse } from "@/lib/types";
+import { ApiError } from "@/lib/api-client";
+
+const instanceSchema = z.object({
+  instance_name: z.string().min(1, "Obrigatório."),
+  phone_number: z.string().min(8, "Informe um número válido."),
+  qr_code: z.boolean(),
+  integration_type: z.string().min(1, "Informe o tipo."),
+  reject_call: z.boolean(),
+  msg_call: z.string().min(1, "Informe a mensagem de ligação."),
+  ignore_groups: z.boolean(),
+  always_online: z.boolean(),
+  read_messages: z.boolean(),
+  read_status: z.boolean(),
+});
+
+type InstanceFormValues = z.infer<typeof instanceSchema>;
+
+const instanceDefaults: InstanceFormValues = {
+  instance_name: "",
+  phone_number: "",
+  qr_code: true,
+  integration_type: "WHATSAPP-BAILEYS",
+  reject_call: true,
+  msg_call: "Não consigo atender, envie uma mensagem.",
+  ignore_groups: true,
+  always_online: true,
+  read_messages: true,
+  read_status: true,
+};
 
 export default function WhatsAppPage() {
+  const queryClient = useQueryClient();
+  const { data: instances, isLoading } = useInstancesQuery();
+  const createInstance = useCreateInstanceMutation();
+  const modalStateMutation = useInstanceStateMutation();
+  const modalQrMutation = useInstanceQrMutation();
+
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [qrCountdown, setQrCountdown] = useState(0);
+  const [modalQrData, setModalQrData] =
+    useState<GetConnectionQrCodeResponse | null>(null);
+  const [lastInstanceName, setLastInstanceName] = useState("");
+  const [qrStatusError, setQrStatusError] = useState<string | null>(null);
+  const [isModalGenerating, setIsModalGenerating] = useState(false);
+
+  const createForm = useForm<InstanceFormValues>({
+    resolver: zodResolver(instanceSchema),
+    defaultValues: instanceDefaults,
+  });
+
+  const closeQrModal = useCallback(() => {
+    setQrModalOpen(false);
+    setQrCountdown(0);
+    setModalQrData(null);
+    setLastInstanceName("");
+    setQrStatusError(null);
+  }, []);
+
+  const showQrModal = useCallback(
+    (instanceName: string, data: GetConnectionQrCodeResponse) => {
+      setModalQrData(data);
+      setLastInstanceName(instanceName);
+      setQrModalOpen(true);
+      setQrCountdown(120);
+      setQrStatusError(null);
+    },
+    []
+  );
+
+  const regenerateModalQr = useCallback(async () => {
+    if (!lastInstanceName) return;
+    setIsModalGenerating(true);
+    try {
+      const qrData = await modalQrMutation.mutateAsync(lastInstanceName);
+      showQrModal(lastInstanceName, qrData);
+    } catch (error) {
+      setQrStatusError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível gerar um novo QR Code."
+      );
+      setQrCountdown(120);
+    } finally {
+      setIsModalGenerating(false);
+    }
+  }, [lastInstanceName, modalQrMutation, showQrModal]);
+
+  function getImageSrc(value?: string | null) {
+    if (!value) return "";
+    return value.startsWith("data:image")
+      ? value
+      : `data:image/png;base64,${value}`;
+  }
+
+  async function handleCreate(values: InstanceFormValues) {
+    try {
+      const result = await createInstance.mutateAsync(values);
+      setCreateDialogOpen(false);
+      createForm.reset(instanceDefaults);
+      queryClient.invalidateQueries({ queryKey: ["evolution:instances"] });
+      showQrModal(result.instance_name, {
+        qr_code_base_64: result.qr_code_base_64,
+        qr_code_code: result.qr_code_code,
+        qr_code_pairing_code: result.qr_code_pairing_code,
+      });
+    } catch (error) {
+      // Erro já é tratado pelo hook
+    }
+  }
+
+  useEffect(() => {
+    if (!qrModalOpen) return;
+    const timer = setInterval(() => {
+      setQrCountdown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [qrModalOpen]);
+
+  useEffect(() => {
+    if (!qrModalOpen || !lastInstanceName) return;
+    let cancelled = false;
+    let timeout: ReturnType<typeof setTimeout>;
+
+    const checkState = async () => {
+      try {
+        const result = await modalStateMutation.mutateAsync(lastInstanceName);
+        if (result.state === "open") {
+          if (!cancelled) {
+            setQrStatusError(null);
+            closeQrModal();
+            queryClient.invalidateQueries({ queryKey: ["evolution:instances"] });
+          }
+          return;
+        }
+        if (result.state === "close") {
+          setQrStatusError(
+            "Instância ainda não conectada. Gere um novo QR Code se necessário."
+          );
+        } else {
+          setQrStatusError(`Status atual: ${result.state}`);
+        }
+      } catch (err) {
+        setQrStatusError(
+          err instanceof Error
+            ? err.message
+            : "Não foi possível verificar o status."
+        );
+      }
+      if (!cancelled) {
+        timeout = setTimeout(checkState, 10000);
+      }
+    };
+
+    timeout = setTimeout(checkState, 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+    };
+  }, [qrModalOpen, lastInstanceName, modalStateMutation, closeQrModal, queryClient]);
+
+  useEffect(() => {
+    if (!qrModalOpen || !lastInstanceName) return;
+    if (qrCountdown > 0) return;
+    if (modalQrMutation.isPending) return;
+    regenerateModalQr();
+  }, [
+    qrModalOpen,
+    qrCountdown,
+    lastInstanceName,
+    regenerateModalQr,
+    modalQrMutation.isPending,
+  ]);
+
   return (
-    <FeatureCard
-      title="WhatsApp"
-      description="Gerenciamento e configurações do WhatsApp"
-    >
-      <div className="flex h-full items-center justify-center">
-        <div className="text-center">
-          <p className="text-muted-foreground">Tela em desenvolvimento</p>
+    <>
+      <FeatureCard
+        title="WhatsApp"
+        description="Gerenciamento e configurações do WhatsApp"
+        actionSlot={
+          <Button onClick={() => setCreateDialogOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Novo WhatsApp
+          </Button>
+        }
+      >
+        <div className="space-y-4">
+          {isLoading ? (
+            <>
+              <Skeleton className="h-32 w-full" />
+              <Skeleton className="h-32 w-full" />
+              <Skeleton className="h-32 w-full" />
+            </>
+          ) : instances && instances.length > 0 ? (
+            instances.map((instance: Instance) => (
+              <Card key={instance.id} className="w-full">
+                <CardHeader className="flex flex-row items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#25D366]/10">
+                    <svg
+                      className="h-6 w-6 text-[#25D366]"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        clipRule="evenodd"
+                        d="M3.50002 12C3.50002 7.30558 7.3056 3.5 12 3.5C16.6944 3.5 20.5 7.30558 20.5 12C20.5 16.6944 16.6944 20.5 12 20.5C10.3278 20.5 8.77127 20.0182 7.45798 19.1861C7.21357 19.0313 6.91408 18.9899 6.63684 19.0726L3.75769 19.9319L4.84173 17.3953C4.96986 17.0955 4.94379 16.7521 4.77187 16.4751C3.9657 15.176 3.50002 13.6439 3.50002 12ZM12 1.5C6.20103 1.5 1.50002 6.20101 1.50002 12C1.50002 13.8381 1.97316 15.5683 2.80465 17.0727L1.08047 21.107C0.928048 21.4637 0.99561 21.8763 1.25382 22.1657C1.51203 22.4552 1.91432 22.5692 2.28599 22.4582L6.78541 21.1155C8.32245 21.9965 10.1037 22.5 12 22.5C17.799 22.5 22.5 17.799 22.5 12C22.5 6.20101 17.799 1.5 12 1.5ZM14.2925 14.1824L12.9783 15.1081C12.3628 14.7575 11.6823 14.2681 10.9997 13.5855C10.2901 12.8759 9.76402 12.1433 9.37612 11.4713L10.2113 10.7624C10.5697 10.4582 10.6678 9.94533 10.447 9.53028L9.38284 7.53028C9.23954 7.26097 8.98116 7.0718 8.68115 7.01654C8.38113 6.96129 8.07231 7.046 7.84247 7.24659L7.52696 7.52195C6.76823 8.18414 6.3195 9.2723 6.69141 10.3741C7.07698 11.5163 7.89983 13.314 9.58552 14.9997C11.3991 16.8133 13.2413 17.5275 14.3186 17.8049C15.1866 18.0283 16.008 17.7288 16.5868 17.2572L17.1783 16.7752C17.4313 16.5691 17.5678 16.2524 17.544 15.9269C17.5201 15.6014 17.3389 15.308 17.0585 15.1409L15.3802 14.1409C15.0412 13.939 14.6152 13.9552 14.2925 14.1824Z"
+                        fill="currentColor"
+                      />
+                    </svg>
+                  </div>
+                  <CardTitle>{instance.instance_name}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2">
+                    <p className="text-sm text-muted-foreground">
+                      <span className="font-semibold">Número:</span> {instance.phone_number}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      <span className="font-semibold">ID da Instância:</span> {instance.instance_id}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Criado em: {new Date(instance.created_at).toLocaleString("pt-BR")}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            ))
+          ) : (
+            <div className="text-center py-8 text-muted-foreground">
+              <p>Nenhuma instância encontrada.</p>
+            </div>
+          )}
         </div>
-      </div>
-    </FeatureCard>
+      </FeatureCard>
+
+      <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Conectar novo número WhatsApp</DialogTitle>
+            <DialogDescription>
+              Preencha os dados para criar uma nova instância do WhatsApp.
+            </DialogDescription>
+          </DialogHeader>
+          <Form {...createForm}>
+            <form
+              className="space-y-4"
+              onSubmit={createForm.handleSubmit(handleCreate)}
+            >
+              <FormField
+                control={createForm.control}
+                name="instance_name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Nome da conexão</FormLabel>
+                    <FormControl>
+                      <Input placeholder="zapbot-suporte" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={createForm.control}
+                name="phone_number"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Número</FormLabel>
+                    <FormControl>
+                      <Input placeholder="55DDD999999999" {...field} />
+                    </FormControl>
+                    <FormDescription>
+                      Informar com código do país.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField
+                  control={createForm.control}
+                  name="integration_type"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Integração</FormLabel>
+                      <FormControl>
+                        <select
+                          className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                          value={field.value}
+                          onChange={field.onChange}
+                        >
+                          <option value="WHATSAPP-BAILEYS">
+                            WHATSAPP-BAILEYS
+                          </option>
+                          <option value="WHATSAPP-BUSINESS">
+                            WHATSAPP-BUSINESS
+                          </option>
+                        </select>
+                      </FormControl>
+                      <FormDescription className="text-xs">
+                        Baileys: WhatsApp comum. Business: WhatsApp Business
+                        oficial.
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={createForm.control}
+                  name="msg_call"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Mensagem de ligação</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                {(
+                  [
+                    "qr_code",
+                    "reject_call",
+                    "ignore_groups",
+                    "always_online",
+                    "read_messages",
+                    "read_status",
+                  ] as const
+                ).map((key) => (
+                  <FormField
+                    key={key}
+                    control={createForm.control}
+                    name={key}
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-xl border bg-background/60 px-3 py-2">
+                        <FormLabel className="text-xs font-semibold uppercase tracking-widest">
+                          {key.replaceAll("_", " ")}
+                        </FormLabel>
+                        <FormControl>
+                          <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                ))}
+              </div>
+
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={createInstance.isPending}
+              >
+                {createInstance.isPending ? "Criando..." : "Conectar WhatsApp"}
+              </Button>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={qrModalOpen} onOpenChange={setQrModalOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Conecte seu WhatsApp</DialogTitle>
+            <DialogDescription>
+              Escaneie o QR Code abaixo em até {qrCountdown}s para finalizar o
+              pareamento.
+            </DialogDescription>
+          </DialogHeader>
+          {modalQrData ? (
+            <div className="space-y-4">
+              <div className="flex flex-col items-center gap-4 rounded-2xl border bg-card p-4">
+                <div className="rounded-lg border bg-white p-2">
+                  <Image
+                    src={getImageSrc(modalQrData.qr_code_base_64)}
+                    alt="QR Code de pareamento"
+                    width={220}
+                    height={220}
+                    unoptimized
+                    className="h-[220px] w-[220px]"
+                  />
+                </div>
+                <div className="w-full rounded-xl border border-dashed p-3 text-center">
+                  <p className="text-xs font-semibold uppercase tracking-[0.3em] text-muted-foreground">
+                    Código
+                  </p>
+                  <p className="break-all font-mono text-sm text-foreground">
+                    {modalQrData.qr_code_code}
+                  </p>
+                </div>
+                <div className="w-full rounded-xl border border-dashed p-3 text-center">
+                  <p className="text-xs font-semibold uppercase tracking-[0.3em] text-muted-foreground">
+                    Código de pareamento
+                  </p>
+                  <p className="font-mono text-2xl tracking-[0.4em]">
+                    {modalQrData.qr_code_pairing_code}
+                  </p>
+                </div>
+              </div>
+              {qrStatusError ? (
+                <Alert>
+                  <AlertDescription className="flex flex-col gap-2">
+                    {qrStatusError}
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={regenerateModalQr}
+                      disabled={modalQrMutation.isPending}
+                    >
+                      Gerar novo QR Code
+                    </Button>
+                  </AlertDescription>
+                </Alert>
+              ) : null}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Preparando QR Code...
+            </p>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

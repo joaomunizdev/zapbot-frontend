@@ -4,6 +4,7 @@ import type {
   CreateEvolutionApiInstanceResponse,
   GetConnectionQrCodeResponse,
   GetInstanceConnectionStateResponse,
+  Instance,
   SendInstanceMessagePayload,
   SendInstanceMessageResponse
 } from "@/lib/types";
@@ -39,5 +40,12 @@ export function getInstanceQr(instance: string, token: string, tokenType: string
     token,
     tokenType,
     query: { instance }
+  });
+}
+
+export function listInstances(token: string, tokenType: string) {
+  return apiRequest<Instance[]>("/evolution_api/instances", {
+    token,
+    tokenType
   });
 }

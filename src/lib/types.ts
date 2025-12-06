@@ -124,3 +124,12 @@ export type HealthResponse = {
   version: string;
   status: string;
 };
+
+export type Instance = {
+  id: number;
+  instance_name: string;
+  phone_number: string;
+  instance_id: string;
+  created_at: string;
+  updated_at: string;
+};
