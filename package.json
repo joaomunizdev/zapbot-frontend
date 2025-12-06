@@ -4,9 +4,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 3001",
     "build": "next build",
-    "start": "next start",
+    "export": "next build && next export",
+    "start": "next start -p 3001",
     "lint": "eslint . --ext .ts,.tsx"
   },
   "keywords": [],
@@ -33,6 +34,7 @@
     "react-hook-form": "^7.66.1",
     "tailwind-merge": "^3.4.0",
     "tailwindcss-animate": "^1.0.7",
+    "uuid": "^13.0.0",
     "zod": "^4.1.12"
   },
   "devDependencies": {

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { v4 as uuidv4 } from 'uuid';
 import { Toast, ToastClose, ToastDescription, ToastPrimitiveProvider, ToastTitle, ToastViewport } from "./toast";
 
 export type ToastMessage = {
@@ -34,7 +35,7 @@ export function ToastNotificationsProvider({ children }: { children: React.React
 
   const addToast = React.useCallback(
     (toast: ToastMessage) => {
-      const id = toast.id ?? crypto.randomUUID();
+      const id = toast.id ?? uuidv4();
       setToasts((prev) => [...prev, { ...toast, id }]);
       const duration = toast.duration ?? 4000;
       if (duration > 0) {
