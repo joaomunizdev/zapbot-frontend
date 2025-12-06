@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { startTransition, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -111,7 +111,6 @@ export function EvolutionPanel() {
   const createInstance = useCreateInstanceMutation();
   const sendMessage = useSendMessageMutation();
   const stateMutation = useInstanceStateMutation();
-  const modalStateMutation = useInstanceStateMutation();
   const modalQrMutation = useInstanceQrMutation();
   const { data: customMessages } = useCustomMessagesQuery();
   const { data: flows } = useMessageFlowsQuery();
@@ -247,48 +246,6 @@ export function EvolutionPanel() {
     }, 1000);
     return () => clearInterval(timer);
   }, [qrModalOpen]);
-
-  useEffect(() => {
-    if (!qrModalOpen || !lastInstanceName) return;
-    let cancelled = false;
-    let timeout: ReturnType<typeof setTimeout>;
-
-    const checkState = async () => {
-      try {
-        const result = await modalStateMutation.mutateAsync(lastInstanceName);
-        if (result.state === "open") {
-          if (!cancelled) {
-            setQrStatusError(null);
-            closeQrModal();
-          }
-          return;
-        }
-        if (result.state === "close") {
-          setQrStatusError(
-            "Instância ainda não conectada. Gere um novo QR Code se necessário."
-          );
-        } else {
-          console.log(`Status atual: ${result.state}`);
-          setQrStatusError(`Status atual: ${result.state}`);
-        }
-      } catch (err) {
-        setQrStatusError(
-          err instanceof Error
-            ? err.message
-            : "Não foi possível verificar o status."
-        );
-      }
-      if (!cancelled) {
-        timeout = setTimeout(checkState, 10000);
-      }
-    };
-
-    timeout = setTimeout(checkState, 0);
-    return () => {
-      cancelled = true;
-      clearTimeout(timeout);
-    };
-  }, [qrModalOpen, lastInstanceName, modalStateMutation, closeQrModal]);
 
   useEffect(() => {
     if (!qrModalOpen || !lastInstanceName) return;
