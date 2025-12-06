@@ -10,3 +10,4 @@ stats.html
 /node_modules
 .next
 /out
+.env
