@@ -70,6 +70,7 @@ export type MessageFlowStepInput = {
 export type CreateMessageFlowPayload = {
   name: string;
   description?: string | null;
+  instance_name: string;
   steps: MessageFlowStepInput[];
 };
 
