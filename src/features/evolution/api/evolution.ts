@@ -49,3 +49,12 @@ export function listInstances(token: string, tokenType: string) {
     tokenType
   });
 }
+
+export function deleteInstance(instance: string, token: string, tokenType: string) {
+  return apiRequest<void>("/evolution_api/instance/delete", {
+    method: "DELETE",
+    token,
+    tokenType,
+    query: { instance }
+  });
+}

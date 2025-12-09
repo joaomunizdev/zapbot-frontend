@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createEvolutionInstance, getInstanceQr, getInstanceState, listInstances, sendInstanceMessage } from "../api/evolution";
+import { createEvolutionInstance, deleteInstance, getInstanceQr, getInstanceState, listInstances, sendInstanceMessage } from "../api/evolution";
 import { useAuth } from "@/features/auth/context/auth-context";
 import type { CreateEvolutionApiInstancePayload, SendInstanceMessagePayload } from "@/lib/types";
 import { useToast } from "@/components/ui/use-toast";
@@ -92,5 +92,31 @@ export function useInstancesQuery() {
       return listInstances(token, tokenType);
     },
     enabled: isAuthenticated
+  });
+}
+
+export function useDeleteInstanceMutation() {
+  const { token, tokenType } = useAuth();
+  const { addToast } = useToast();
+  return useMutation({
+    mutationKey: ["evolution:delete_instance"],
+    mutationFn: (instance: string) => {
+      assertToken(token);
+      return deleteInstance(instance, token, tokenType);
+    },
+    onSuccess: () => {
+      addToast({
+        title: "Instância deletada",
+        description: "A instância foi removida com sucesso.",
+        variant: "success"
+      });
+    },
+    onError: (error: unknown) => {
+      addToast({
+        title: "Erro ao deletar instância",
+        description: error instanceof Error ? error.message : "Tente novamente.",
+        variant: "destructive"
+      });
+    }
   });
 }
