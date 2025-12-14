@@ -58,3 +58,12 @@ export function deleteInstance(instance: string, token: string, tokenType: strin
     query: { instance }
   });
 }
+
+export function disconnectInstance(instance: string, token: string, tokenType: string) {
+  return apiRequest<void>("/evolution_api/instance/logout", {
+    method: "DELETE",
+    token,
+    tokenType,
+    query: { instance }
+  });
+}

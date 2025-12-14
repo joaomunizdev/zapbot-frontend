@@ -66,7 +66,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     if (response.status === 401 && typeof window !== "undefined" && unauthorizedHandler) {
       unauthorizedHandler();
     }
-    throw new ApiError(data?.message ?? "Erro ao comunicar com a API", response.status, data);
+    throw new ApiError(data?.message ?? "Erro ao comunicar com o servidor", response.status, data);
   }
 
   return data as T;

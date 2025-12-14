@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, Wifi, WifiOff, WifiSync } from "lucide-react";
+import { MoreVertical, Plus, Trash2, RotateCw, Wifi, WifiOff, WifiSync } from "lucide-react";
 import { FeatureCard } from "@/features/shared/components/feature-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -38,10 +38,17 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   useCreateInstanceMutation,
   useDeleteInstanceMutation,
+  useDisconnectInstanceMutation,
   useInstanceQrMutation,
-  useInstanceStateMutation,
   useInstancesQuery,
 } from "@/features/evolution/hooks/use-evolution";
 import type { Instance, GetConnectionQrCodeResponse } from "@/lib/types";
@@ -83,7 +90,7 @@ export default function WhatsAppPage() {
   const { data: instances, isLoading } = useInstancesQuery();
   const createInstance = useCreateInstanceMutation();
   const deleteInstanceMutation = useDeleteInstanceMutation();
-  const modalStateMutation = useInstanceStateMutation();
+  const disconnectInstanceMutation = useDisconnectInstanceMutation();
   const modalQrMutation = useInstanceQrMutation();
 
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -180,6 +187,46 @@ export default function WhatsAppPage() {
     }
   }
 
+  async function handleConnect(instanceName: string) {
+    try {
+      setIsModalGenerating(true);
+      setQrStatusError(null);
+      // Chama o endpoint /evolution_api/instance/connect para obter o QR Code
+      const qrData = await modalQrMutation.mutateAsync(instanceName);
+      // Abre o modal com os dados do QR Code
+      showQrModal(instanceName, qrData);
+    } catch (error) {
+      // Tratamento de erro específico para instâncias já conectadas
+      if (error instanceof ApiError && error.status === 403) {
+        const payload = error.payload as { message?: string } | undefined;
+        const message =
+          typeof payload?.message === "string" ? payload.message : "";
+        if (message.toLowerCase().includes("open")) {
+          setQrStatusError("Esta instância já está conectada.");
+          return;
+        }
+      }
+      // Outros erros são tratados pelo hook, mas podemos definir uma mensagem genérica
+      setQrStatusError("Não foi possível gerar o QR Code. Tente novamente.");
+    } finally {
+      setIsModalGenerating(false);
+    }
+  }
+
+  async function handleDisconnect(instanceName: string) {
+    try {
+      await disconnectInstanceMutation.mutateAsync(instanceName);
+      queryClient.invalidateQueries({ queryKey: ["evolution:instances"] });
+      // Atualizar o status da instância no estado local
+      setInstanceStates((prev) => ({
+        ...prev,
+        [instanceName]: "close",
+      }));
+    } catch (error) {
+      // Erro já é tratado pelo hook
+    }
+  }
+
   useEffect(() => {
     if (!qrModalOpen) return;
     const timer = setInterval(() => {
@@ -187,53 +234,6 @@ export default function WhatsAppPage() {
     }, 1000);
     return () => clearInterval(timer);
   }, [qrModalOpen]);
-
-  useEffect(() => {
-    if (!qrModalOpen || !lastInstanceName) return;
-    let cancelled = false;
-    let timeout: ReturnType<typeof setTimeout>;
-
-    const checkState = async () => {
-      try {
-        const result = await modalStateMutation.mutateAsync(lastInstanceName);
-        if (result.state === "open") {
-          if (!cancelled) {
-            setQrStatusError(null);
-            closeQrModal();
-            queryClient.invalidateQueries({ queryKey: ["evolution:instances"] });
-            // Atualizar o status da instância no estado local
-            setInstanceStates((prev) => ({
-              ...prev,
-              [lastInstanceName]: "open",
-            }));
-          }
-          return;
-        }
-        if (result.state === "close") {
-          setQrStatusError(
-            "Instância ainda não conectada. Gere um novo QR Code se necessário."
-          );
-        } else {
-          setQrStatusError(`Status atual: ${result.state}`);
-        }
-      } catch (err) {
-        setQrStatusError(
-          err instanceof Error
-            ? err.message
-            : "Não foi possível verificar o status."
-        );
-      }
-      if (!cancelled) {
-        timeout = setTimeout(checkState, 10000);
-      }
-    };
-
-    timeout = setTimeout(checkState, 0);
-    return () => {
-      cancelled = true;
-      clearTimeout(timeout);
-    };
-  }, [qrModalOpen, lastInstanceName, modalStateMutation, closeQrModal, queryClient]);
 
   useEffect(() => {
     if (!qrModalOpen || !lastInstanceName) return;
@@ -273,7 +273,14 @@ export default function WhatsAppPage() {
   }, [instances, token, tokenType]);
 
   function getStatusBadge(state: string | undefined) {
-    if (!state) return null;
+    if (!state) {
+      return (
+        <Badge variant="outline" className="bg-blue-500/10 text-blue-700 border-blue-500/20 dark:text-blue-400 dark:bg-blue-500/20">
+          <RotateCw className="mr-1.5 h-3 w-3 animate-spin" />
+          Carregando
+        </Badge>
+      );
+    }
 
     const statusConfig: Record<string, { label: string; className: string }> = {
       open: {
@@ -360,16 +367,45 @@ export default function WhatsAppPage() {
                       </div>
                     </div>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => handleDelete(instance.instance_name)}
-                    disabled={deleteInstanceMutation.isPending}
-                    aria-label="Deletar instância"
-                    className="border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        aria-label="Opções da instância"
+                      >
+                        <MoreVertical className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {instanceStates[instance.instance_name]?.toLowerCase() === "open" ? (
+                        <DropdownMenuItem
+                          onClick={() => handleDisconnect(instance.instance_name)}
+                          disabled={disconnectInstanceMutation.isPending}
+                        >
+                          <WifiOff className="mr-2 h-4 w-4" />
+                          Desconectar
+                        </DropdownMenuItem>
+                      ) : (
+                        <DropdownMenuItem
+                          onClick={() => handleConnect(instance.instance_name)}
+                          disabled={modalQrMutation.isPending || isModalGenerating}
+                        >
+                          <Wifi className="mr-2 h-4 w-4" />
+                          Conectar
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        onClick={() => handleDelete(instance.instance_name)}
+                        disabled={deleteInstanceMutation.isPending}
+                        className="text-destructive focus:text-destructive"
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Deletar
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-2">

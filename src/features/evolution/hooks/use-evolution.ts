@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createEvolutionInstance, deleteInstance, getInstanceQr, getInstanceState, listInstances, sendInstanceMessage } from "../api/evolution";
+import { createEvolutionInstance, deleteInstance, disconnectInstance, getInstanceQr, getInstanceState, listInstances, sendInstanceMessage } from "../api/evolution";
 import { useAuth } from "@/features/auth/context/auth-context";
 import type { CreateEvolutionApiInstancePayload, SendInstanceMessagePayload } from "@/lib/types";
 import { useToast } from "@/components/ui/use-toast";
@@ -106,14 +106,40 @@ export function useDeleteInstanceMutation() {
     },
     onSuccess: () => {
       addToast({
-        title: "Instância deletada",
-        description: "A instância foi removida com sucesso.",
+        title: "Conexão deletada",
+        description: "A conexão foi removida com sucesso.",
         variant: "success"
       });
     },
     onError: (error: unknown) => {
       addToast({
-        title: "Erro ao deletar instância",
+        title: "Erro ao deletar conexão",
+        description: error instanceof Error ? error.message : "Tente novamente.",
+        variant: "destructive"
+      });
+    }
+  });
+}
+
+export function useDisconnectInstanceMutation() {
+  const { token, tokenType } = useAuth();
+  const { addToast } = useToast();
+  return useMutation({
+    mutationKey: ["evolution:disconnect_instance"],
+    mutationFn: (instance: string) => {
+      assertToken(token);
+      return disconnectInstance(instance, token, tokenType);
+    },
+    onSuccess: () => {
+      addToast({
+        title: "Conta WhatsApp desconectada",
+        description: "A cconta WhatsApp foi desconectada com sucesso.",
+        variant: "success"
+      });
+    },
+    onError: (error: unknown) => {
+      addToast({
+        title: "Erro ao desconectar conta WhatsApp",
         description: error instanceof Error ? error.message : "Tente novamente.",
         variant: "destructive"
       });
