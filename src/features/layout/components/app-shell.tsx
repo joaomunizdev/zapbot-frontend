@@ -3,8 +3,6 @@
 import { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Badge } from "@/components/ui/badge";
-import { API_BASE_URL } from "@/lib/api-client";
 import { useAuth } from "@/features/auth/context/auth-context";
 
 type AppShellProps = {
@@ -23,9 +21,6 @@ export function AppShell({ children }: AppShellProps) {
           <p className="text-sm text-muted-foreground">Gerencie usuários, mensagens e integrações Evolution API em um só lugar.</p>
         </div>
         <div className="flex items-center gap-3">
-          <Badge variant="secondary" className="text-xs">
-            {API_BASE_URL}
-          </Badge>
           {isAuthenticated ? (
             <Button variant="outline" className="text-xs" onClick={logout}>
               Sair

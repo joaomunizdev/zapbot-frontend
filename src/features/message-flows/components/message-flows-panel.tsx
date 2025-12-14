@@ -8,6 +8,7 @@ import { FeatureCard } from "@/features/shared/components/feature-card";
 import { AuthGate } from "@/features/auth/components/auth-gate";
 import { useCreateMessageFlowMutation, useLazyMessageFlow, useMessageFlowsQuery } from "../hooks/use-message-flows";
 import { useCustomMessagesQuery } from "@/features/custom-messages/hooks/use-custom-messages";
+import { useInstancesQuery } from "@/features/evolution/hooks/use-evolution";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,6 +24,7 @@ import { DataTable } from "@/components/shared/data-table";
 import type { MessageFlow } from "@/lib/types";
 
 const flowSchema = z.object({
+  instance_name: z.string().min(1, "Selecione uma instância."),
   name: z.string().min(1, "Informe um nome."),
   description: z.string().optional(),
   steps: z
@@ -38,6 +40,7 @@ const flowSchema = z.object({
 type FlowFormValues = z.infer<typeof flowSchema>;
 
 const flowDefaults: FlowFormValues = {
+  instance_name: "",
   name: "",
   description: "",
   steps: [{ custom_message_id: "", order: 1 }]
@@ -46,6 +49,7 @@ const flowDefaults: FlowFormValues = {
 export function MessageFlowsPanel() {
   const { data: flows, isLoading } = useMessageFlowsQuery();
   const { data: messages } = useCustomMessagesQuery();
+  const { data: instances } = useInstancesQuery();
   const { mutateAsync, isPending, error } = useCreateMessageFlowMutation();
   const lazyFlow = useLazyMessageFlow();
   const [detailId, setDetailId] = useState("");
@@ -69,6 +73,7 @@ export function MessageFlowsPanel() {
   async function handleSubmit(values: FlowFormValues) {
     try {
       await mutateAsync({
+        instance_name: values.instance_name,
         name: values.name,
         description: values.description,
         steps: values.steps.map((step) => ({
@@ -183,6 +188,30 @@ export function MessageFlowsPanel() {
                   </DialogHeader>
                   <Form {...form}>
                     <form className="space-y-4" onSubmit={form.handleSubmit(handleSubmit)}>
+                      <FormField
+                        control={form.control}
+                        name="instance_name"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Instância</FormLabel>
+                            <FormControl>
+                              <select
+                                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                value={field.value}
+                                onChange={field.onChange}
+                              >
+                                <option value="">Selecione</option>
+                                {instances?.map((instance) => (
+                                  <option key={instance.id} value={instance.instance_name}>
+                                    {instance.instance_name}
+                                  </option>
+                                ))}
+                              </select>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                       <FormField
                         control={form.control}
                         name="name"

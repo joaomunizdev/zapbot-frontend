@@ -4,14 +4,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { API_BASE_URL } from "@/lib/api-client";
 import { useAuth } from "@/features/auth/context/auth-context";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 
 const links = [
-  { href: "/dashboard/instance", label: "Instância" },
+  { href: "/dashboard/whatsapp", label: "WhatsApp" },
   { href: "/dashboard/messages", label: "Mensagens Customizadas" },
   { href: "/dashboard/flows", label: "Flows" }
 ];
@@ -34,7 +32,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
     <div className="flex min-h-screen bg-muted/30">
       <aside className="hidden w-64 flex-shrink-0 border-r bg-background/95 p-6 lg:flex lg:flex-col">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.5em] text-primary">ZapBot</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.5em] text-primary">ZapFluxo Pro</p>
           <p className="text-xl font-bold text-foreground">Painel</p>
         </div>
         <nav className="mt-8 flex flex-col gap-2">
@@ -56,9 +54,6 @@ export function DashboardShell({ children }: DashboardShellProps) {
         </nav>
         <div className="mt-auto space-y-2">
           <ThemeToggle className="w-full" />
-          <Badge variant="secondary" className="w-full justify-center text-xs">
-            {API_BASE_URL}
-          </Badge>
           <Button variant="outline" className="w-full" onClick={handleLogout}>
             Sair
           </Button>

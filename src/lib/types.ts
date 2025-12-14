@@ -70,6 +70,7 @@ export type MessageFlowStepInput = {
 export type CreateMessageFlowPayload = {
   name: string;
   description?: string | null;
+  instance_name: string;
   steps: MessageFlowStepInput[];
 };
 
@@ -123,4 +124,13 @@ export type HealthResponse = {
   message: string;
   version: string;
   status: string;
+};
+
+export type Instance = {
+  id: number;
+  instance_name: string;
+  phone_number: string;
+  instance_id: string;
+  created_at: string;
+  updated_at: string;
 };
