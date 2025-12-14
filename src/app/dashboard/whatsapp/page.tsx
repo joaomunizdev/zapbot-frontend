@@ -740,7 +740,7 @@ export default function WhatsAppPage() {
       </Dialog>
 
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent>
+        <DialogContent hideCloseButton>
           <DialogHeader>
             <DialogTitle>Deletar instância</DialogTitle>
             <DialogDescription>
@@ -771,7 +771,7 @@ export default function WhatsAppPage() {
       </Dialog>
 
       <Dialog open={disconnectModalOpen} onOpenChange={() => {}}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md" hideCloseButton>
           <DialogHeader>
             <DialogTitle>Desconectando WhatsApp</DialogTitle>
             <DialogDescription>
@@ -789,7 +789,7 @@ export default function WhatsAppPage() {
       </Dialog>
 
       <Dialog open={loadingQrModalOpen} onOpenChange={() => {}}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md" hideCloseButton>
           <DialogHeader>
             <DialogTitle>Gerando QR Code</DialogTitle>
             <DialogDescription>

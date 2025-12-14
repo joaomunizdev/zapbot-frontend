@@ -32,7 +32,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
     <div className="flex min-h-screen bg-muted/30">
       <aside className="hidden w-64 flex-shrink-0 border-r bg-background/95 p-6 lg:flex lg:flex-col">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.5em] text-primary">ZapBot</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.5em] text-primary">ZapFluxo Pro</p>
           <p className="text-xl font-bold text-foreground">Painel</p>
         </div>
         <nav className="mt-8 flex flex-col gap-2">
