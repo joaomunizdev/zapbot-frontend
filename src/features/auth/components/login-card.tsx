@@ -34,7 +34,11 @@ export function LoginCard() {
   async function handleSubmit(values: LoginFormValues) {
     try {
       const result = await mutateAsync(values);
-      login({ accessToken: result.access_token, tokenType: result.token_type });
+      login({ 
+        accessToken: result.access_token, 
+        refreshToken: result.refresh_token,
+        tokenType: result.token_type 
+      });
       form.reset({ ...values, password: "" });
       addToast({
         title: "Bem-vindo!",
