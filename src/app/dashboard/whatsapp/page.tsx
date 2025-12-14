@@ -114,13 +114,25 @@ export default function WhatsAppPage() {
     defaultValues: instanceDefaults,
   });
 
-  const closeQrModal = useCallback(() => {
+  const closeQrModal = useCallback(async () => {
+    // Atualiza o status da instância antes de fechar o modal
+    if (lastInstanceName && token) {
+      try {
+        const result = await getInstanceState(lastInstanceName, token, tokenType);
+        setInstanceStates((prev) => ({
+          ...prev,
+          [lastInstanceName]: result.state,
+        }));
+      } catch (error) {
+        // Ignora erros ao atualizar o status ao fechar
+      }
+    }
     setQrModalOpen(false);
     setQrCountdown(0);
     setModalQrData(null);
     setLastInstanceName("");
     setQrStatusError(null);
-  }, []);
+  }, [lastInstanceName, token, tokenType]);
 
   const showQrModal = useCallback(
     (instanceName: string, data: GetConnectionQrCodeResponse) => {
@@ -276,6 +288,40 @@ export default function WhatsAppPage() {
     regenerateModalQr,
     modalQrMutation.isPending,
   ]);
+
+  // Polling para verificar o status da instância a cada 30 segundos quando o modal estiver aberto
+  useEffect(() => {
+    if (!qrModalOpen || !lastInstanceName || !token) return;
+
+    const checkInstanceStatus = async () => {
+      try {
+        const result = await getInstanceState(lastInstanceName, token, tokenType);
+        const currentState = result.state.toLowerCase();
+        
+        // Atualiza o badge com o status atual
+        setInstanceStates((prev) => ({
+          ...prev,
+          [lastInstanceName]: result.state,
+        }));
+
+        // Se a instância estiver conectada, fecha o modal
+        if (currentState === "open") {
+          closeQrModal();
+        }
+      } catch (error) {
+        // Ignora erros no polling, continua verificando
+        console.error("Erro ao verificar status da instância:", error);
+      }
+    };
+
+    // Verifica imediatamente ao abrir o modal
+    checkInstanceStatus();
+
+    // Configura o polling a cada 30 segundos
+    const interval = setInterval(checkInstanceStatus, 30000);
+
+    return () => clearInterval(interval);
+  }, [qrModalOpen, lastInstanceName, token, tokenType, closeQrModal]);
 
   // Buscar status de todas as instâncias do endpoint /evolution_api/instance/state
   // O status é obtido enviando o nome da instância via query param 'instance'
@@ -596,7 +642,11 @@ export default function WhatsAppPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={qrModalOpen} onOpenChange={setQrModalOpen}>
+      <Dialog open={qrModalOpen} onOpenChange={(open) => {
+        if (!open) {
+          closeQrModal();
+        }
+      }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Conecte seu WhatsApp</DialogTitle>
