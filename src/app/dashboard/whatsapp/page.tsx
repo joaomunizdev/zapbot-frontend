@@ -198,6 +198,19 @@ export default function WhatsAppPage() {
       // Abre o modal de loading antes de buscar o QR Code
       setLoadingQrInstanceName(instanceName);
       setLoadingQrModalOpen(true);
+      
+      // Verifica se a instância está com status "connecting"
+      const currentState = instanceStates[instanceName]?.toLowerCase();
+      if (currentState === "connecting") {
+        // Cancela a conexão atual chamando o endpoint logout
+        await disconnectInstanceMutation.mutateAsync(instanceName);
+        // Atualiza o status local
+        setInstanceStates((prev) => ({
+          ...prev,
+          [instanceName]: "close",
+        }));
+      }
+      
       // Chama o endpoint /evolution_api/instance/connect para obter o QR Code
       const qrData = await modalQrMutation.mutateAsync(instanceName);
       // Fecha o modal de loading e abre o modal com os dados do QR Code
