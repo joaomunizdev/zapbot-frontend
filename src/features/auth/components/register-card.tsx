@@ -59,7 +59,7 @@ export function RegisterCard() {
     <Card className="border-none bg-card/90 shadow-xl">
       <CardHeader>
         <CardTitle className="text-2xl font-semibold">Criar conta</CardTitle>
-        <p className="text-sm text-muted-foreground">Preencha seus dados para criar um acesso ao ZapBot.</p>
+        <p className="text-sm text-muted-foreground">Preencha seus dados para criar um acesso.</p>
       </CardHeader>
       <CardContent>
         <div className="relative">

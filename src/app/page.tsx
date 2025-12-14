@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LoginCard } from "@/features/auth/components/login-card";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { ThemeLogo } from "@/components/theme/theme-logo";
 
 export default function HomePage() {
   return (
@@ -11,11 +12,12 @@ export default function HomePage() {
           <ThemeToggle />
         </div>
         <div className="space-y-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.8em] text-primary">ZapBot</p>
+          <div className="flex justify-center lg:justify-start">
+            <ThemeLogo width={300} height={80} priority />
+          </div>
           <div>
-            <h1 className="text-3xl font-bold text-foreground">ZAPBOT</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Centralize a criação de instâncias, mensagens e fluxos de atendimento no WhatsApp. Faça login para começar ou crie um usuário em poucos segundos.
+              Centralize a criação de mensagens e fluxos de atendimento no WhatsApp. Faça login para começar ou crie um usuário em poucos segundos.
             </p>
           </div>
           <Button asChild variant="secondary" className="w-fit">
