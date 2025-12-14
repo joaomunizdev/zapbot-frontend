@@ -101,6 +101,8 @@ export default function WhatsAppPage() {
   const [lastInstanceName, setLastInstanceName] = useState("");
   const [qrStatusError, setQrStatusError] = useState<string | null>(null);
   const [isModalGenerating, setIsModalGenerating] = useState(false);
+  const [loadingQrModalOpen, setLoadingQrModalOpen] = useState(false);
+  const [loadingQrInstanceName, setLoadingQrInstanceName] = useState<string | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [instanceToDelete, setInstanceToDelete] = useState<string | null>(null);
   const [disconnectModalOpen, setDisconnectModalOpen] = useState(false);
@@ -193,11 +195,19 @@ export default function WhatsAppPage() {
     try {
       setIsModalGenerating(true);
       setQrStatusError(null);
+      // Abre o modal de loading antes de buscar o QR Code
+      setLoadingQrInstanceName(instanceName);
+      setLoadingQrModalOpen(true);
       // Chama o endpoint /evolution_api/instance/connect para obter o QR Code
       const qrData = await modalQrMutation.mutateAsync(instanceName);
-      // Abre o modal com os dados do QR Code
+      // Fecha o modal de loading e abre o modal com os dados do QR Code
+      setLoadingQrModalOpen(false);
+      setLoadingQrInstanceName(null);
       showQrModal(instanceName, qrData);
     } catch (error) {
+      // Fecha o modal de loading em caso de erro
+      setLoadingQrModalOpen(false);
+      setLoadingQrInstanceName(null);
       // Tratamento de erro específico para instâncias já conectadas
       if (error instanceof ApiError && error.status === 403) {
         const payload = error.payload as { message?: string } | undefined;
@@ -681,6 +691,24 @@ export default function WhatsAppPage() {
             <RotateCw className="h-8 w-8 animate-spin text-primary" />
             <p className="text-sm text-muted-foreground">
               Desconectando...
+            </p>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={loadingQrModalOpen} onOpenChange={() => {}}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Gerando QR Code</DialogTitle>
+            <DialogDescription>
+              Aguarde enquanto geramos o QR Code para a conexão com WhatsApp{" "}
+              <span className="font-semibold">{loadingQrInstanceName}</span>.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col items-center justify-center gap-4 py-6">
+            <RotateCw className="h-8 w-8 animate-spin text-primary" />
+            <p className="text-sm text-muted-foreground">
+              Carregando QR Code...
             </p>
           </div>
         </DialogContent>
