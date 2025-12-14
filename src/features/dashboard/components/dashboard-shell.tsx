@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/context/auth-context";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { ThemeLogo } from "@/components/theme/theme-logo";
 
 const links = [
   { href: "/dashboard/whatsapp", label: "WhatsApp" },
@@ -30,10 +31,10 @@ export function DashboardShell({ children }: DashboardShellProps) {
 
   return (
     <div className="flex min-h-screen bg-muted/30">
-      <aside className="hidden w-64 flex-shrink-0 border-r bg-background/95 p-6 lg:flex lg:flex-col">
+      <aside className="hidden w-70 flex-shrink-0 border-r bg-background/95 p-6 lg:flex lg:flex-col">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.5em] text-primary">ZapFluxo Pro</p>
-          <p className="text-xl font-bold text-foreground">Painel</p>
+          <ThemeLogo width={200} height={50} />
+          <p className="mt-2 text-xl font-bold text-foreground">Painel</p>
         </div>
         <nav className="mt-8 flex flex-col gap-2">
           {links.map((link) => {
@@ -62,8 +63,8 @@ export function DashboardShell({ children }: DashboardShellProps) {
       <div className="flex w-full flex-1 flex-col">
         <header className="flex items-center justify-between gap-3 border-b bg-background/80 px-6 py-4 shadow-sm lg:hidden">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.5em] text-primary">ZapBot</p>
-            <p className="text-lg font-bold text-foreground">Menu</p>
+            <ThemeLogo width={150} height={40} />
+            <p className="mt-1 text-lg font-bold text-foreground">Menu</p>
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />

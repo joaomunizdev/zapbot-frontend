@@ -9,7 +9,7 @@ import { PageLoader } from "@/features/layout/components/page-loader";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "ZapBot",
+  title: "ZapFluxo Pro",
   description:
     "Interface simples para gerenciar mensagens automáticas via Evolution API",
 };
