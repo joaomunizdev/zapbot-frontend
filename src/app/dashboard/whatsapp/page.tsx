@@ -108,30 +108,49 @@ export default function WhatsAppPage() {
   const [disconnectModalOpen, setDisconnectModalOpen] = useState(false);
   const [instanceToDisconnect, setInstanceToDisconnect] = useState<string | null>(null);
   const [instanceStates, setInstanceStates] = useState<Record<string, string>>({});
+  const [loadingInstances, setLoadingInstances] = useState<Set<string>>(new Set());
 
   const createForm = useForm<InstanceFormValues>({
     resolver: zodResolver(instanceSchema),
     defaultValues: instanceDefaults,
   });
 
-  const closeQrModal = useCallback(async () => {
-    // Atualiza o status da instância antes de fechar o modal
-    if (lastInstanceName && token) {
-      try {
-        const result = await getInstanceState(lastInstanceName, token, tokenType);
-        setInstanceStates((prev) => ({
-          ...prev,
-          [lastInstanceName]: result.state,
-        }));
-      } catch (error) {
-        // Ignora erros ao atualizar o status ao fechar
-      }
-    }
+  const closeQrModal = useCallback(() => {
+    // Salva o nome da instância antes de limpar o estado
+    const instanceNameToUpdate = lastInstanceName;
+    
+    // Fecha o modal imediatamente
     setQrModalOpen(false);
     setQrCountdown(0);
     setModalQrData(null);
     setLastInstanceName("");
     setQrStatusError(null);
+
+    // Atualiza o status da instância em segundo plano (sem bloquear o fechamento)
+    if (instanceNameToUpdate && token) {
+      // Marca a instância como carregando
+      setLoadingInstances((prev) => new Set(prev).add(instanceNameToUpdate));
+      
+      getInstanceState(instanceNameToUpdate, token, tokenType)
+        .then((result) => {
+          setInstanceStates((prev) => ({
+            ...prev,
+            [instanceNameToUpdate]: result.state,
+          }));
+        })
+        .catch((error) => {
+          // Ignora erros ao atualizar o status ao fechar
+          console.error("Erro ao atualizar status ao fechar modal:", error);
+        })
+        .finally(() => {
+          // Remove do estado de carregando quando a requisição terminar
+          setLoadingInstances((prev) => {
+            const newSet = new Set(prev);
+            newSet.delete(instanceNameToUpdate);
+            return newSet;
+          });
+        });
+    }
   }, [lastInstanceName, token, tokenType]);
 
   const showQrModal = useCallback(
@@ -347,7 +366,17 @@ export default function WhatsAppPage() {
     fetchStates();
   }, [instances, token, tokenType]);
 
-  function getStatusBadge(state: string | undefined) {
+  function getStatusBadge(state: string | undefined, instanceName: string) {
+    // Se a instância estiver carregando, mostra "Carregando"
+    if (loadingInstances.has(instanceName)) {
+      return (
+        <Badge variant="outline" className="bg-blue-500/10 text-blue-700 border-blue-500/20 dark:text-blue-400 dark:bg-blue-500/20">
+          <RotateCw className="mr-1.5 h-3 w-3 animate-spin" />
+          Carregando
+        </Badge>
+      );
+    }
+
     if (!state) {
       return (
         <Badge variant="outline" className="bg-blue-500/10 text-blue-700 border-blue-500/20 dark:text-blue-400 dark:bg-blue-500/20">
@@ -438,7 +467,7 @@ export default function WhatsAppPage() {
                       </div>
                       <div>
                         <CardTitle className="mb-2">{instance.instance_name}</CardTitle>
-                        {getStatusBadge(instanceStates[instance.instance_name])}
+                        {getStatusBadge(instanceStates[instance.instance_name], instance.instance_name)}
                       </div>
                     </div>
                   </div>
