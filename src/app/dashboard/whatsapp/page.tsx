@@ -103,6 +103,8 @@ export default function WhatsAppPage() {
   const [isModalGenerating, setIsModalGenerating] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [instanceToDelete, setInstanceToDelete] = useState<string | null>(null);
+  const [disconnectModalOpen, setDisconnectModalOpen] = useState(false);
+  const [instanceToDisconnect, setInstanceToDisconnect] = useState<string | null>(null);
   const [instanceStates, setInstanceStates] = useState<Record<string, string>>({});
 
   const createForm = useForm<InstanceFormValues>({
@@ -215,15 +217,19 @@ export default function WhatsAppPage() {
 
   async function handleDisconnect(instanceName: string) {
     try {
+      setInstanceToDisconnect(instanceName);
+      setDisconnectModalOpen(true);
       await disconnectInstanceMutation.mutateAsync(instanceName);
       queryClient.invalidateQueries({ queryKey: ["evolution:instances"] });
-      // Atualizar o status da instância no estado local
       setInstanceStates((prev) => ({
         ...prev,
         [instanceName]: "close",
       }));
     } catch (error) {
       // Erro já é tratado pelo hook
+    } finally {
+      setDisconnectModalOpen(false);
+      setInstanceToDisconnect(null);
     }
   }
 
@@ -658,6 +664,24 @@ export default function WhatsAppPage() {
             >
               {deleteInstanceMutation.isPending ? "Deletando..." : "Deletar"}
             </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={disconnectModalOpen} onOpenChange={() => {}}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Desconectando WhatsApp</DialogTitle>
+            <DialogDescription>
+              Aguarde enquanto desconectamos a instância{" "}
+              <span className="font-semibold">{instanceToDisconnect}</span>.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col items-center justify-center gap-4 py-6">
+            <RotateCw className="h-8 w-8 animate-spin text-primary" />
+            <p className="text-sm text-muted-foreground">
+              Desconectando...
+            </p>
           </div>
         </DialogContent>
       </Dialog>
