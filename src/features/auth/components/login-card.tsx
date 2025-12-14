@@ -41,7 +41,7 @@ export function LoginCard() {
         description: "Login realizado com sucesso.",
         variant: "success"
       });
-      router.replace("/dashboard/instance");
+      router.replace("/dashboard/whatsapp");
     } catch (err) {
       addToast({
         title: "Falha ao autenticar",
