@@ -6,8 +6,13 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { FeatureCard } from "@/features/shared/components/feature-card";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormMessage,
+} from "@/components/ui/form";
 import { useLoginMutation } from "../hooks/use-login";
 import { useAuth } from "../context/auth-context";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -56,21 +61,23 @@ export function LoginCard() {
   }
 
   return (
-    <FeatureCard title="Autenticação">
-      <div className="relative">
-        <FormOverlay show={isPending} message="Autenticando..." />
-        <Form {...form}>
-          <form className="space-y-4" onSubmit={form.handleSubmit(handleSubmit)}>
+    <div className="relative space-y-5">
+      <FormOverlay show={isPending} message="Autenticando..." />
+      <Form {...form}>
+        <form className="space-y-4" onSubmit={form.handleSubmit(handleSubmit)}>
           <FormField
             control={form.control}
             name="username"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Usuário ou e-mail</FormLabel>
                 <FormControl>
-                  <Input placeholder="contato@empresa.com" autoComplete="username" {...field} />
+                  <Input
+                    placeholder="Email"
+                    autoComplete="username"
+                    className="h-11 rounded-lg dark:border-zinc-800 dark:bg-zinc-800 text-sm placeholder:text-zinc-500 focus-visible:ring-emerald-500"
+                    {...field}
+                  />
                 </FormControl>
-                <FormDescription>Credencial cadastrada na API.</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -81,29 +88,52 @@ export function LoginCard() {
             name="password"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Senha</FormLabel>
                 <FormControl>
-                  <Input type="password" placeholder="••••••••" autoComplete="current-password" {...field} />
+                  <Input
+                    type="password"
+                    placeholder="Senha"
+                    autoComplete="current-password"
+                    className="h-11 rounded-lg dark:border-zinc-800 dark:bg-zinc-800 text-sm placeholder:text-zinc-500 focus-visible:ring-emerald-500"
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
 
-            <div className="space-y-3">
-              <Button type="submit" className="w-full" disabled={isPending}>
-                {isPending ? "Conectando..." : "Entrar"}
-              </Button>
-              {isError ? (
-                <Alert>
-                  <AlertTitle>Não foi possível autenticar</AlertTitle>
-                  <AlertDescription>{error instanceof Error ? error.message : "Credenciais inválidas."}</AlertDescription>
-                </Alert>
-              ) : null}
-            </div>
-          </form>
-        </Form>
-      </div>
-    </FeatureCard>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              className="text-xs font-medium text-zinc-500 hover:text-[#16A249] hover:underline"
+            >
+              Esqueceu a senha?
+            </button>
+          </div>
+
+          <div className="space-y-3 pt-2">
+            <Button
+              type="submit"
+              className="w-full h-11 rounded-lg text-sm font-semibold"
+              disabled={isPending}
+            >
+              {isPending ? "Conectando..." : "Entrar"}
+            </Button>
+            {isError ? (
+              <Alert className="border-red-500/40 bg-red-500/5 text-red-200">
+                <AlertTitle className="text-xs font-semibold">
+                  Não foi possível autenticar
+                </AlertTitle>
+                <AlertDescription className="text-[11px]">
+                  {error instanceof Error
+                    ? error.message
+                    : "Credenciais inválidas."}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+          </div>
+        </form>
+      </Form>
+    </div>
   );
 }

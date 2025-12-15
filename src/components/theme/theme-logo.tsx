@@ -40,6 +40,7 @@ export function ThemeLogo({ width = 300, height = 80, priority = false, classNam
       height={height}
       priority={priority}
       className={className}
+      draggable="false"
     />
   );
 }
