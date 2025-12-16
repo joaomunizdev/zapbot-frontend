@@ -36,7 +36,7 @@ export default function HomePage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#EBEBEB] dark:bg-[#222222] px-4 py-10">
-      <div className="flex w-full max-w-4xl h-[600px] overflow-hidden rounded-[40px] bg-[#151515]">
+      <div className="flex w-full max-w-4xl h-[600px] overflow-hidden rounded-[40px] dark:bg-[#151515]">
         {/* Bloco visual da esquerda */}
         <div className="relative hidden md:block w-1/2 p-8">
           <h1 className="pointer-events-none absolute z-10 top-8 left-8 max-w-full pe-8 text-3xl font-bold leading-snug text-zinc-50">
