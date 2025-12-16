@@ -4,14 +4,18 @@ import { useCallback } from "react";
 import ReactFlow, {
   Background,
   Controls,
+  ReactFlowProvider,
   addEdge,
   useNodesState,
   useEdgesState,
+  useReactFlow,
   Connection,
   Edge,
   Node,
 } from "reactflow";
 import "reactflow/dist/style.css";
+import { Button } from "@/components/ui/button";
+import { Minus, Plus } from "lucide-react";
 
 const initialNodes: Node[] = [
   {
@@ -30,7 +34,22 @@ const initialEdges: Edge[] = [
   { id: "e1-2", source: "1", target: "2" },
 ];
 
-export default function FlowDetailsPage() {
+function ZoomControls() {
+  const { zoomIn, zoomOut } = useReactFlow();
+
+  return (
+    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+      <Button size="icon" className="rounded-full" onClick={() => zoomOut()}>
+        <Minus className="h-5 w-5" />
+      </Button>
+      <Button size="icon" className="rounded-full" onClick={() => zoomIn()}>
+        <Plus className="h-5 w-5" />
+      </Button>
+    </div>
+  );
+}
+
+function FlowContent() {
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
 
@@ -40,7 +59,7 @@ export default function FlowDetailsPage() {
   );
 
   return (
-    <div className="h-[calc(100vh-8rem)] w-full">
+    <div className="relative h-[calc(100vh-8rem)] w-full">
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -51,7 +70,16 @@ export default function FlowDetailsPage() {
         <Background />
         <Controls />
       </ReactFlow>
+      <ZoomControls />
     </div>
+  );
+}
+
+export default function FlowDetailsPage() {
+  return (
+    <ReactFlowProvider>
+      <FlowContent />
+    </ReactFlowProvider>
   );
 }
 
