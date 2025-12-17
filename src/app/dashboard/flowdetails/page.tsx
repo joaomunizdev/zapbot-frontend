@@ -9,30 +9,54 @@ import ReactFlow, {
   useNodesState,
   useEdgesState,
   useReactFlow,
+  Handle,
+  Position,
   Connection,
   Edge,
   Node,
+  NodeProps,
 } from "reactflow";
 import "reactflow/dist/style.css";
 import { Button } from "@/components/ui/button";
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus, MessageCircleMore, Image } from "lucide-react";
 
 const initialNodes: Node[] = [
   {
     id: "1",
+    type: "custom",
     position: { x: 250, y: 5 },
-    data: { label: "Node 1" },
+    data: { title: "Mensagem", subTitle: "Enviar texto", icon: "MessageCircleMore" },
   },
   {
     id: "2",
-    position: { x: 100, y: 100 },
-    data: { label: "Node 2" },
+    type: "custom",
+    position: { x: 250, y: 300 },
+    data: { title: "Imagem", subTitle: "Enviar imagem", icon: "Image" },
   },
 ];
 
 const initialEdges: Edge[] = [
   { id: "e1-2", source: "1", target: "2" },
 ];
+
+function CustomNode({ data }: NodeProps) {
+  return (
+    <div className="flex items-center justify-center bg-background border border-border" style={{ width: "179px", height: "179px", borderRadius: "35px", backgroundColor: "#E7F2E7" }}>
+      <Handle type="target" position={Position.Top} />
+      <div className="flex flex-col items-center justify-center">
+        {data.icon === "MessageCircleMore" && <MessageCircleMore className="h-[50px] w-[50px] text-primary" />}
+        {data.icon === "Image" && <Image className="h-[50px] w-[50px] text-primary" />}
+        <div className="text-lg">{data.title}</div>
+        <div className="text-sm text-muted-foreground">{data.subTitle}</div>
+      </div>
+      <Handle type="source" position={Position.Bottom} />
+    </div>
+  );
+}
+
+const nodeTypes = {
+  custom: CustomNode,
+};
 
 function ZoomControls() {
   const { zoomIn, zoomOut } = useReactFlow();
@@ -66,6 +90,8 @@ function FlowContent() {
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
+        nodesDraggable={false}
+        nodeTypes={nodeTypes}
       >
         <Background />
         <Controls />
