@@ -17,7 +17,7 @@ import ReactFlow, {
 } from "reactflow";
 import "reactflow/dist/style.css";
 import { Button } from "@/components/ui/button";
-import { Minus, Plus, MessageCircleMore, Image, RotateCcw, Download, CirclePlus } from "lucide-react";
+import { Minus, Plus, MessageCircleMore, Image, RotateCcw, Download, CirclePlus, Maximize } from "lucide-react";
 import { FeatureCard } from "@/features/shared/components/feature-card";
 import { useTheme } from "next-themes";
 import { useEffect } from "react";
@@ -103,10 +103,26 @@ const nodeTypes = {
 };
 
 function ZoomControls() {
-  const { zoomIn, zoomOut } = useReactFlow();
+  const { zoomIn, zoomOut, fitView } = useReactFlow();
+
+  const handleFitView = () => {
+    fitView({ padding: 1, duration: 400 });
+  };
 
   return (
     <TooltipProvider>
+      <div className="absolute bottom-4 left-4 z-10">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button size="icon" className="rounded-full w-16 h-16" variant="secondary" onClick={handleFitView}>
+              <Maximize className="h-6 w-6" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>Centralizar</p>
+          </TooltipContent>
+        </Tooltip>
+      </div>
       <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 bg-muted rounded-full p-2 z-10">
         <Tooltip>
           <TooltipTrigger asChild>
