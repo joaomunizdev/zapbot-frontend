@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createEvolutionInstance, deleteInstance, disconnectInstance, getInstanceQr, getInstanceState, listInstances, sendInstanceMessage } from "../api/evolution";
 import { useAuth } from "@/features/auth/context/auth-context";
-import type { CreateEvolutionApiInstancePayload, SendInstanceMessagePayload } from "@/lib/types";
+import type { CreateEvolutionApiInstancePayload, Instance, SendInstanceMessagePayload } from "@/lib/types";
 import { useToast } from "@/components/ui/use-toast";
 
 function assertToken(token: string | null): asserts token is string {

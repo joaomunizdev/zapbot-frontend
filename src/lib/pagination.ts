@@ -28,11 +28,25 @@ export function normalizePaginatedResponse<T>(payload: PaginatedPayload<T>): Pag
     };
   }
 
-  const items = payload.items ?? payload.results ?? payload.data ?? [];
-  const total = payload.total ?? payload.count ?? items.length;
-  const pageSize = (payload.page_size ?? payload.size ?? items.length) || 1;
-  const page = payload.page ?? 1;
-  const totalPages = payload.total_pages ?? payload.pages ?? Math.max(1, Math.ceil(total / (pageSize || 1)));
+  const source =
+    payload as {
+      items?: T[];
+      results?: T[];
+      data?: T[];
+      total?: number;
+      count?: number;
+      page?: number;
+      page_size?: number;
+      size?: number;
+      total_pages?: number;
+      pages?: number;
+    };
+
+  const items = source.items ?? source.results ?? source.data ?? [];
+  const total = source.total ?? source.count ?? items.length;
+  const pageSize = (source.page_size ?? source.size ?? items.length) || 1;
+  const page = source.page ?? 1;
+  const totalPages = source.total_pages ?? source.pages ?? Math.max(1, Math.ceil(total / (pageSize || 1)));
 
   return {
     items,

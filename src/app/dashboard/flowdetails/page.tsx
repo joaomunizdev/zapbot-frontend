@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import ReactFlow, {
   Background,
   ReactFlowProvider,
@@ -17,13 +17,21 @@ import ReactFlow, {
 } from "reactflow";
 import "reactflow/dist/style.css";
 import { Button } from "@/components/ui/button";
-import { Minus, Plus, MessageCircleMore, Image, RotateCcw, Download, CirclePlus, Maximize } from "lucide-react";
+import { Minus, Plus, MessageCircleMore, Image as ImageIcon, RotateCcw, Download, CirclePlus, Maximize } from "lucide-react";
 import { FeatureCard } from "@/features/shared/components/feature-card";
 import { useTheme } from "next-themes";
 import { useEffect } from "react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-const initialNodes: Node[] = [
+type CustomNodeData = {
+  title: string;
+  subTitle: string;
+  icon: "MessageCircleMore" | "Image";
+  lightBackground: string;
+  darkBackground: string;
+};
+
+const initialNodes: Node<CustomNodeData>[] = [
   {
     id: "1",
     type: "custom",
@@ -42,7 +50,7 @@ const initialEdges: Edge[] = [
   { id: "e1-2", source: "1", target: "2", style: { strokeWidth: 2 } },
 ];
 
-function CustomNode({ data, id }: NodeProps) {
+function CustomNode({ data, id }: NodeProps<CustomNodeData>) {
   const { getEdges } = useReactFlow();
   const { theme } = useTheme();
   const edges = getEdges();
@@ -74,7 +82,7 @@ function CustomNode({ data, id }: NodeProps) {
       )}
       <div className="flex flex-col items-center justify-center">
         {data.icon === "MessageCircleMore" && <MessageCircleMore className="h-[50px] w-[50px] text-primary" />}
-        {data.icon === "Image" && <Image className="h-[50px] w-[50px] text-primary" />}
+        {data.icon === "Image" && <ImageIcon className="h-[50px] w-[50px] text-primary" aria-hidden />}
         <div className="text-lg">{data.title}</div>
         <div className="text-sm text-muted-foreground">{data.subTitle}</div>
       </div>
@@ -161,11 +169,14 @@ function ZoomControls() {
 }
 
 function FlowContent() {
-  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
+  const [nodes, , onNodesChange] = useNodesState<CustomNodeData>(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
   const { theme } = useTheme();
 
   const edgeColor = theme === "dark" ? "#FFFFFF" : "#000000";
+  const nodesForFlow = useMemo(() => nodes, [nodes]);
+  const edgesForFlow = useMemo(() => edges, [edges]);
+  const customNodeTypes = useMemo(() => nodeTypes, []);
 
   useEffect(() => {
     setEdges((eds) =>
@@ -185,13 +196,13 @@ function FlowContent() {
     <FeatureCard title="Fluxo de mensagens" description="Monte sequências com mensagens personalizadas.">
     <div className="relative h-full w-full">
       <ReactFlow
-        nodes={nodes}
-        edges={edges}
+        nodes={nodesForFlow}
+        edges={edgesForFlow}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
         nodesDraggable={false}
-        nodeTypes={nodeTypes}
+        nodeTypes={customNodeTypes}
         defaultEdgeOptions={{ style: { strokeWidth: 2, stroke: edgeColor } }}
         proOptions={{ hideAttribution: true }}
       >
@@ -210,4 +221,3 @@ export default function FlowDetailsPage() {
     </ReactFlowProvider>
   );
 }
-
