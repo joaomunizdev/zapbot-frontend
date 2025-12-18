@@ -32,7 +32,7 @@ export function ImportBackupButton({ onImported }: ImportBackupButtonProps) {
       addToast({
         title: "Importação incompleta",
         description: "Baixe o relatório de itens inválidos.",
-        variant: "warning"
+        variant: "destructive"
       });
     }
     if (onImported) onImported();
