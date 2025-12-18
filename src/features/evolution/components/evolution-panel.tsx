@@ -97,6 +97,23 @@ const sendDefaults: SendFormValues = {
   flow_id: "",
 };
 
+const toggleLabels: Record<
+  | "qr_code"
+  | "reject_call"
+  | "ignore_groups"
+  | "always_online"
+  | "read_messages"
+  | "read_status",
+  string
+> = {
+  qr_code: "QR CODE",
+  reject_call: "Rejeitar Ligações",
+  ignore_groups: "Ignorar Grupos",
+  always_online: "Sempre Online",
+  read_messages: "Ler mensagens",
+  read_status: "Ler Status",
+};
+
 export function EvolutionPanel() {
   const createForm = useForm<InstanceFormValues>({
     resolver: zodResolver(instanceSchema),
@@ -364,15 +381,15 @@ export function EvolutionPanel() {
                       key={key}
                       control={createForm.control}
                       name={key}
-                      render={({ field }) => (
-                        <FormItem className="flex flex-row items-center justify-between rounded-xl border bg-background/60 px-3 py-2">
-                          <FormLabel className="text-xs font-semibold uppercase tracking-widest">
-                            {key.replaceAll("_", " ")}
-                          </FormLabel>
-                          <FormControl>
-                            <Switch
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
+                          render={({ field }) => (
+                            <FormItem className="flex flex-row items-center justify-between rounded-xl border bg-background/60 px-3 py-2">
+                              <FormLabel className="text-xs font-semibold uppercase tracking-widest">
+                                {toggleLabels[key]}
+                              </FormLabel>
+                              <FormControl>
+                                <Switch
+                                  checked={field.value}
+                                  onCheckedChange={field.onChange}
                             />
                           </FormControl>
                         </FormItem>

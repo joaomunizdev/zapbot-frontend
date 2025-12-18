@@ -84,6 +84,23 @@ const instanceDefaults: InstanceFormValues = {
   read_status: true,
 };
 
+const toggleLabels: Record<
+  | "qr_code"
+  | "reject_call"
+  | "ignore_groups"
+  | "always_online"
+  | "read_messages"
+  | "read_status",
+  string
+> = {
+  qr_code: "QR CODE",
+  reject_call: "Rejeitar Ligações",
+  ignore_groups: "Ignorar Grupos",
+  always_online: "Sempre Online",
+  read_messages: "Ler mensagens",
+  read_status: "Ler Status",
+};
+
 export default function WhatsAppPage() {
   const queryClient = useQueryClient();
   const { token, tokenType } = useAuth();
@@ -641,7 +658,7 @@ export default function WhatsAppPage() {
                             render={({ field }) => (
                               <FormItem className="flex flex-row items-center justify-between rounded-xl border bg-background/60 px-3 py-2">
                                 <FormLabel className="text-xs font-semibold uppercase tracking-widest">
-                                  {key.replaceAll("_", " ")}
+                                  {toggleLabels[key]}
                                 </FormLabel>
                                 <FormControl>
                                   <Switch
@@ -808,4 +825,3 @@ export default function WhatsAppPage() {
     </>
   );
 }
-
