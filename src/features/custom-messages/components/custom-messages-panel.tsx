@@ -31,6 +31,7 @@ import {
 import { API_BASE_URL } from "@/lib/api-client";
 import { useAuth } from "@/features/auth/context/auth-context";
 import { useToast } from "@/components/ui/use-toast";
+import { ImportBackupButton } from "@/features/imports/components/import-backup-button";
 
 const customMessageSchema = z
   .object({
@@ -111,7 +112,7 @@ export function CustomMessagesPanel() {
   const [editingMessage, setEditingMessage] = useState<CustomMessage | null>(null);
   const [editExistingFileName, setEditExistingFileName] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const pageSize = 10;
+  const pageSize = 20;
   const { data, isLoading } = useCustomMessagesQuery(page, pageSize);
   const form = useForm<CustomMessageFormValues>({
     resolver: zodResolver(customMessageSchema),
@@ -390,12 +391,14 @@ export function CustomMessagesPanel() {
     <FeatureCard title="Mensagens personalizadas" description="Estruture conteúdos reutilizáveis para fluxos e envios manuais.">
       <AuthGate>
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-sm text-muted-foreground">Mensagens disponíveis</p>
             </div>
-            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-              <Button onClick={() => setDialogOpen(true)}>Nova mensagem</Button>
+            <div className="flex flex-wrap gap-2">
+              <ImportBackupButton onImported={() => setPage(1)} />
+              <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+                <Button onClick={() => setDialogOpen(true)}>Nova mensagem</Button>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>Nova mensagem personalizada</DialogTitle>
@@ -605,6 +608,7 @@ export function CustomMessagesPanel() {
                 </Form>
               </DialogContent>
             </Dialog>
+            </div>
           </div>
           <div className="rounded-2xl border bg-card/70">
             {isLoading ? (

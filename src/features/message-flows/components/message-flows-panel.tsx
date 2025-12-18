@@ -24,6 +24,7 @@ import { DataTable } from "@/components/shared/data-table";
 import type { MessageFlow } from "@/lib/types";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/components/ui/use-toast";
+import { ImportBackupButton } from "@/features/imports/components/import-backup-button";
 
 const flowSchema = z.object({
   instance_name: z.string().min(1, "Selecione uma instância."),
@@ -312,318 +313,321 @@ export function MessageFlowsPanel() {
       <AuthGate>
         <div className="space-y-4">
           <div className="flex flex-col gap-3 rounded-2xl border bg-muted/30 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <Input placeholder="ID do fluxo" value={detailId} onChange={(event) => setDetailId(event.target.value)} className="w-48" />
-              <Button onClick={fetchDetail} disabled={lazyFlow.isPending}>
-                Consultar
-              </Button>
-              <select
-                className="h-10 w-48 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                value={instanceFilter}
-                onChange={(event) => setInstanceFilter(event.target.value)}
-              >
-                <option value="">Todas as instâncias</option>
-                {instanceOptions.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-              <Button onClick={() => setDialogOpen(true)}>Novo fluxo</Button>
-                <DialogContent className="max-w-3xl">
-                  <DialogHeader>
-                    <DialogTitle>Criar fluxo</DialogTitle>
-                    <DialogDescription>Combine mensagens customizadas para automatizar seus envios.</DialogDescription>
-                  </DialogHeader>
-                  <Form {...form}>
-                    <form className="space-y-4" onSubmit={form.handleSubmit(handleSubmit)}>
-                      {stepsErrorCreate ? (
-                        <Alert className="border-destructive/60 bg-destructive/5 text-destructive">
-                          <AlertTitle>Passos repetidos</AlertTitle>
-                          <AlertDescription>{stepsErrorCreate}</AlertDescription>
-                        </Alert>
-                      ) : null}
-                      <FormField
-                        control={form.control}
-                        name="instance_name"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Instância</FormLabel>
-                            <FormControl>
-                              <select
-                                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                                value={field.value}
-                                onChange={field.onChange}
-                              >
-                                <option value="">Selecione</option>
-                                {instanceOptions.map((name) => (
-                                  <option key={name} value={name}>
-                                    {name}
-                                  </option>
-                                ))}
-                              </select>
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="name"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Nome</FormLabel>
-                            <FormControl>
-                              <Input placeholder="Fluxo boas-vindas" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="description"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Descrição</FormLabel>
-                            <FormControl>
-                              <Textarea placeholder="Objetivo do fluxo (opcional)" rows={3} {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between">
-                          <p className="text-sm font-semibold text-muted-foreground">Passos</p>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => append({ custom_message_id: "", order: fields.length + 1 })}
-                            disabled={!messages || messages.length === 0}
-                          >
-                            <Plus className="mr-2 h-4 w-4" />
-                            Adicionar
-                          </Button>
-                        </div>
-                        {fields.map((field, index) => (
-                          <div key={field.id} className="space-y-2 rounded-2xl border border-dashed border-border/80 p-3">
-                            <div className="flex items-center justify-between text-xs uppercase tracking-widest text-muted-foreground">
-                              <span>Passo {index + 1}</span>
-                              <button type="button" className="text-destructive" onClick={() => remove(index)} aria-label={`Remover passo ${index + 1}`}>
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </div>
-                            <FormField
-                              control={form.control}
-                              name={`steps.${index}.custom_message_id`}
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Mensagem</FormLabel>
-                                  <FormControl>
-                                    <select
-                                      className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                                      value={field.value}
-                                      onChange={field.onChange}
-                                    >
-                                      <option value="">Selecione</option>
-                                      {messages?.map((message) => (
-                                        <option key={message.id} value={message.id}>
-                                          {message.title}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                            <FormField
-                              control={form.control}
-                              name={`steps.${index}.order`}
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Ordem</FormLabel>
-                                  <FormControl>
-                                    <Input
-                                      type="number"
-                                      min={1}
-                                      value={field.value}
-                                      onChange={(event) => field.onChange(Number(event.target.value) || 1)}
-                                    />
-                                  </FormControl>
-                                  <FormDescription>Defina a prioridade de execução.</FormDescription>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <Input placeholder="ID do fluxo" value={detailId} onChange={(event) => setDetailId(event.target.value)} className="w-48" />
+                <Button onClick={fetchDetail} disabled={lazyFlow.isPending}>
+                  Consultar
+                </Button>
+                <select
+                  className="h-10 w-48 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  value={instanceFilter}
+                  onChange={(event) => setInstanceFilter(event.target.value)}
+                >
+                  <option value="">Todas as instâncias</option>
+                  {instanceOptions.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <ImportBackupButton onImported={() => setPage(1)} />
+                <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+                  <Button onClick={() => setDialogOpen(true)}>Novo fluxo</Button>
+                  <DialogContent className="max-w-3xl">
+                    <DialogHeader>
+                      <DialogTitle>Criar fluxo</DialogTitle>
+                      <DialogDescription>Combine mensagens customizadas para automatizar seus envios.</DialogDescription>
+                    </DialogHeader>
+                    <Form {...form}>
+                      <form className="space-y-4" onSubmit={form.handleSubmit(handleSubmit)}>
+                        {stepsErrorCreate ? (
+                          <Alert className="border-destructive/60 bg-destructive/5 text-destructive">
+                            <AlertTitle>Passos repetidos</AlertTitle>
+                            <AlertDescription>{stepsErrorCreate}</AlertDescription>
+                          </Alert>
+                        ) : null}
+                        <FormField
+                          control={form.control}
+                          name="instance_name"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Instância</FormLabel>
+                              <FormControl>
+                                <select
+                                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                  value={field.value}
+                                  onChange={field.onChange}
+                                >
+                                  <option value="">Selecione</option>
+                                  {instanceOptions.map((name) => (
+                                    <option key={name} value={name}>
+                                      {name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="name"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Nome</FormLabel>
+                              <FormControl>
+                                <Input placeholder="Fluxo boas-vindas" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="description"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Descrição</FormLabel>
+                              <FormControl>
+                                <Textarea placeholder="Objetivo do fluxo (opcional)" rows={3} {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between">
+                            <p className="text-sm font-semibold text-muted-foreground">Passos</p>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => append({ custom_message_id: "", order: fields.length + 1 })}
+                              disabled={!messages || messages.length === 0}
+                            >
+                              <Plus className="mr-2 h-4 w-4" />
+                              Adicionar
+                            </Button>
                           </div>
-                        ))}
-                      </div>
-
-                      <Button type="submit" className="w-full" disabled={isPending}>
-                        {isPending ? "Criando..." : "Salvar fluxo"}
-                      </Button>
-                      {error ? (
-                        <Alert>
-                          <AlertTitle>Erro ao salvar</AlertTitle>
-                          <AlertDescription>{error instanceof Error ? error.message : "Tente novamente."}</AlertDescription>
-                        </Alert>
-                      ) : null}
-                    </form>
-                  </Form>
-                </DialogContent>
-              </Dialog>
-              <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-                <DialogContent className="max-w-3xl">
-                  <DialogHeader>
-                    <DialogTitle>Editar fluxo</DialogTitle>
-                    <DialogDescription>Altere os passos e dados do fluxo.</DialogDescription>
-                  </DialogHeader>
-                  <Form {...editForm}>
-                    <form className="space-y-4" onSubmit={editForm.handleSubmit(handleEditSubmit)}>
-                      {stepsErrorEdit ? (
-                        <Alert className="border-destructive/60 bg-destructive/5 text-destructive">
-                          <AlertTitle>Passos repetidos</AlertTitle>
-                          <AlertDescription>{stepsErrorEdit}</AlertDescription>
-                        </Alert>
-                      ) : null}
-                      <FormField
-                        control={editForm.control}
-                        name="instance_name"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Instância</FormLabel>
-                            <FormControl>
-                              <select
-                                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                                value={field.value}
-                                onChange={field.onChange}
-                              >
-                                <option value="">Selecione</option>
-                                {instanceOptions.map((name) => (
-                                  <option key={name} value={name}>
-                                    {name}
-                                  </option>
-                                ))}
-                              </select>
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={editForm.control}
-                        name="name"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Nome</FormLabel>
-                            <FormControl>
-                              <Input placeholder="Fluxo boas-vindas" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={editForm.control}
-                        name="description"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Descrição</FormLabel>
-                            <FormControl>
-                              <Textarea placeholder="Objetivo do fluxo (opcional)" rows={3} {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between">
-                          <p className="text-sm font-semibold text-muted-foreground">Passos</p>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => editAppend({ custom_message_id: "", order: editFields.length + 1 })}
-                            disabled={!messages || messages.length === 0}
-                          >
-                            <Plus className="mr-2 h-4 w-4" />
-                            Adicionar
-                          </Button>
-                        </div>
-                        {editFields.map((field, index) => (
-                          <div key={field.id} className="space-y-2 rounded-2xl border border-dashed border-border/80 p-3">
-                            <div className="flex items-center justify-between text-xs uppercase tracking-widest text-muted-foreground">
-                              <span>Passo {index + 1}</span>
-                              <button type="button" className="text-destructive" onClick={() => editRemove(index)} aria-label={`Remover passo ${index + 1}`}>
-                                <Trash2 className="h-4 w-4" />
-                              </button>
+                          {fields.map((field, index) => (
+                            <div key={field.id} className="space-y-2 rounded-2xl border border-dashed border-border/80 p-3">
+                              <div className="flex items-center justify-between text-xs uppercase tracking-widest text-muted-foreground">
+                                <span>Passo {index + 1}</span>
+                                <button type="button" className="text-destructive" onClick={() => remove(index)} aria-label={`Remover passo ${index + 1}`}>
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </div>
+                              <FormField
+                                control={form.control}
+                                name={`steps.${index}.custom_message_id`}
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel>Mensagem</FormLabel>
+                                    <FormControl>
+                                      <select
+                                        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                        value={field.value}
+                                        onChange={field.onChange}
+                                      >
+                                        <option value="">Selecione</option>
+                                        {messages?.map((message) => (
+                                          <option key={message.id} value={message.id}>
+                                            {message.title}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                              <FormField
+                                control={form.control}
+                                name={`steps.${index}.order`}
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel>Ordem</FormLabel>
+                                    <FormControl>
+                                      <Input
+                                        type="number"
+                                        min={1}
+                                        value={field.value}
+                                        onChange={(event) => field.onChange(Number(event.target.value) || 1)}
+                                      />
+                                    </FormControl>
+                                    <FormDescription>Defina a prioridade de execução.</FormDescription>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
                             </div>
-                            <FormField
-                              control={editForm.control}
-                              name={`steps.${index}.custom_message_id`}
-                              render={({ field: stepField }) => (
-                                <FormItem>
-                                  <FormLabel>Mensagem</FormLabel>
-                                  <FormControl>
-                                    <select
-                                      className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                                      value={stepField.value}
-                                      onChange={stepField.onChange}
-                                    >
-                                      <option value="">Selecione</option>
-                                      {messages?.map((message) => (
-                                        <option key={message.id} value={message.id}>
-                                          {message.title}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                            <FormField
-                              control={editForm.control}
-                              name={`steps.${index}.order`}
-                              render={({ field: orderField }) => (
-                                <FormItem>
-                                  <FormLabel>Ordem</FormLabel>
-                                  <FormControl>
-                                    <Input
-                                      type="number"
-                                      min={1}
-                                      value={orderField.value}
-                                      onChange={(event) => orderField.onChange(Number(event.target.value) || 1)}
-                                    />
-                                  </FormControl>
-                                  <FormDescription>Defina a prioridade de execução.</FormDescription>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                          </div>
-                        ))}
-                      </div>
+                          ))}
+                        </div>
 
-                      <Button type="submit" className="w-full" disabled={updateFlow.isPending}>
-                        {updateFlow.isPending ? "Salvando..." : "Salvar alterações"}
-                      </Button>
-                      {updateFlow.error ? (
-                        <Alert>
-                          <AlertTitle>Erro ao salvar</AlertTitle>
-                          <AlertDescription>{updateFlow.error instanceof Error ? updateFlow.error.message : "Tente novamente."}</AlertDescription>
-                        </Alert>
-                      ) : null}
-                    </form>
-                  </Form>
-                </DialogContent>
-              </Dialog>
+                        <Button type="submit" className="w-full" disabled={isPending}>
+                          {isPending ? "Criando..." : "Salvar fluxo"}
+                        </Button>
+                        {error ? (
+                          <Alert>
+                            <AlertTitle>Erro ao salvar</AlertTitle>
+                            <AlertDescription>{error instanceof Error ? error.message : "Tente novamente."}</AlertDescription>
+                          </Alert>
+                        ) : null}
+                      </form>
+                    </Form>
+                  </DialogContent>
+                </Dialog>
+                <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+                  <DialogContent className="max-w-3xl">
+                    <DialogHeader>
+                      <DialogTitle>Editar fluxo</DialogTitle>
+                      <DialogDescription>Altere os passos e dados do fluxo.</DialogDescription>
+                    </DialogHeader>
+                    <Form {...editForm}>
+                      <form className="space-y-4" onSubmit={editForm.handleSubmit(handleEditSubmit)}>
+                        {stepsErrorEdit ? (
+                          <Alert className="border-destructive/60 bg-destructive/5 text-destructive">
+                            <AlertTitle>Passos repetidos</AlertTitle>
+                            <AlertDescription>{stepsErrorEdit}</AlertDescription>
+                          </Alert>
+                        ) : null}
+                        <FormField
+                          control={editForm.control}
+                          name="instance_name"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Instância</FormLabel>
+                              <FormControl>
+                                <select
+                                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                  value={field.value}
+                                  onChange={field.onChange}
+                                >
+                                  <option value="">Selecione</option>
+                                  {instanceOptions.map((name) => (
+                                    <option key={name} value={name}>
+                                      {name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={editForm.control}
+                          name="name"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Nome</FormLabel>
+                              <FormControl>
+                                <Input placeholder="Fluxo boas-vindas" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={editForm.control}
+                          name="description"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Descrição</FormLabel>
+                              <FormControl>
+                                <Textarea placeholder="Objetivo do fluxo (opcional)" rows={3} {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between">
+                            <p className="text-sm font-semibold text-muted-foreground">Passos</p>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => editAppend({ custom_message_id: "", order: editFields.length + 1 })}
+                              disabled={!messages || messages.length === 0}
+                            >
+                              <Plus className="mr-2 h-4 w-4" />
+                              Adicionar
+                            </Button>
+                          </div>
+                          {editFields.map((field, index) => (
+                            <div key={field.id} className="space-y-2 rounded-2xl border border-dashed border-border/80 p-3">
+                              <div className="flex items-center justify-between text-xs uppercase tracking-widest text-muted-foreground">
+                                <span>Passo {index + 1}</span>
+                                <button type="button" className="text-destructive" onClick={() => editRemove(index)} aria-label={`Remover passo ${index + 1}`}>
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </div>
+                              <FormField
+                                control={editForm.control}
+                                name={`steps.${index}.custom_message_id`}
+                                render={({ field: stepField }) => (
+                                  <FormItem>
+                                    <FormLabel>Mensagem</FormLabel>
+                                    <FormControl>
+                                      <select
+                                        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                        value={stepField.value}
+                                        onChange={stepField.onChange}
+                                      >
+                                        <option value="">Selecione</option>
+                                        {messages?.map((message) => (
+                                          <option key={message.id} value={message.id}>
+                                            {message.title}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                              <FormField
+                                control={editForm.control}
+                                name={`steps.${index}.order`}
+                                render={({ field: orderField }) => (
+                                  <FormItem>
+                                    <FormLabel>Ordem</FormLabel>
+                                    <FormControl>
+                                      <Input
+                                        type="number"
+                                        min={1}
+                                        value={orderField.value}
+                                        onChange={(event) => orderField.onChange(Number(event.target.value) || 1)}
+                                      />
+                                    </FormControl>
+                                    <FormDescription>Defina a prioridade de execução.</FormDescription>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                            </div>
+                          ))}
+                        </div>
+
+                        <Button type="submit" className="w-full" disabled={updateFlow.isPending}>
+                          {updateFlow.isPending ? "Salvando..." : "Salvar alterações"}
+                        </Button>
+                        {updateFlow.error ? (
+                          <Alert>
+                            <AlertTitle>Erro ao salvar</AlertTitle>
+                            <AlertDescription>{updateFlow.error instanceof Error ? updateFlow.error.message : "Tente novamente."}</AlertDescription>
+                          </Alert>
+                        ) : null}
+                      </form>
+                    </Form>
+                  </DialogContent>
+                </Dialog>
+              </div>
             </div>
             {detailError ? (
               <Alert className="mb-4">
