@@ -1,11 +1,17 @@
 import { apiRequest } from "@/lib/api-client";
-import type { CreateMessageFlowPayload, MessageFlow } from "@/lib/types";
+import { normalizePaginatedResponse } from "@/lib/pagination";
+import type { CreateMessageFlowPayload, MessageFlow, PaginatedResponse } from "@/lib/types";
 
-export function listMessageFlows(token: string, tokenType: string) {
-  return apiRequest<MessageFlow[]>("/message_flows", {
+export function listMessageFlows(token: string, tokenType: string, params: { instance?: string; page: number; pageSize: number }) {
+  return apiRequest<PaginatedResponse<MessageFlow> | MessageFlow[]>("/message_flows", {
     token,
-    tokenType
-  });
+    tokenType,
+    query: {
+      instance: params.instance,
+      page: params.page,
+      page_size: params.pageSize
+    }
+  }).then(normalizePaginatedResponse);
 }
 
 export function createMessageFlow(payload: CreateMessageFlowPayload, token: string, tokenType: string) {

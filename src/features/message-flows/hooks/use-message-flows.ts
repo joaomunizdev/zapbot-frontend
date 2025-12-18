@@ -8,14 +8,14 @@ function assertToken(token: string | null): asserts token is string {
   if (!token) throw new Error("Token inválido.");
 }
 
-export function useMessageFlowsQuery() {
+export function useMessageFlowsQuery(instance: string | undefined, page: number, pageSize: number) {
   const { token, tokenType, isAuthenticated } = useAuth();
 
   return useQuery({
-    queryKey: ["message_flows"],
+    queryKey: ["message_flows", instance ?? "all", page, pageSize],
     queryFn: () => {
       assertToken(token);
-      return listMessageFlows(token, tokenType);
+      return listMessageFlows(token, tokenType, { instance, page, pageSize });
     },
     enabled: isAuthenticated
   });
@@ -123,9 +123,6 @@ export function useDeleteMessageFlowMutation() {
         description: "O fluxo foi deletado.",
         variant: "success"
       });
-      queryClient.setQueryData<MessageFlow[]>(["message_flows"], (current) =>
-        current ? current.filter((flow) => flow.id !== id) : current
-      );
       queryClient.invalidateQueries({ queryKey: ["message_flows"] });
     },
     onError: (error: unknown) => {

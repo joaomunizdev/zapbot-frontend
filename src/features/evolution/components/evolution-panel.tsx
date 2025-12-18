@@ -129,8 +129,10 @@ export function EvolutionPanel() {
   const sendMessage = useSendMessageMutation();
   const stateMutation = useInstanceStateMutation();
   const modalQrMutation = useInstanceQrMutation();
-  const { data: customMessages } = useCustomMessagesQuery();
-  const { data: flows } = useMessageFlowsQuery();
+  const { data: customMessagesPage } = useCustomMessagesQuery(1, 10);
+  const { data: flowsPage } = useMessageFlowsQuery(undefined, 1, 10);
+  const customMessages = customMessagesPage?.items ?? [];
+  const flows = flowsPage?.items ?? [];
   const [diagnosticInstance, setDiagnosticInstance] = useState("");
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [qrCountdown, setQrCountdown] = useState(0);

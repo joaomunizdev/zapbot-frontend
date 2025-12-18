@@ -49,14 +49,6 @@ const flowDefaults: FlowFormValues = {
 };
 
 export function MessageFlowsPanel() {
-  const { data: flows, isLoading } = useMessageFlowsQuery();
-  const { data: messages } = useCustomMessagesQuery();
-  const { data: instances } = useInstancesQuery();
-  const { mutateAsync, isPending, error } = useCreateMessageFlowMutation();
-  const updateFlow = useUpdateMessageFlowMutation();
-  const deleteFlow = useDeleteMessageFlowMutation();
-  const lazyFlow = useLazyMessageFlow();
-  const { addToast } = useToast();
   const [detailId, setDetailId] = useState("");
   const [detailError, setDetailError] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -65,7 +57,17 @@ export function MessageFlowsPanel() {
   const [selectedFlow, setSelectedFlow] = useState<MessageFlow | null>(null);
   const [editingFlow, setEditingFlow] = useState<MessageFlow | null>(null);
   const [page, setPage] = useState(1);
-  const pageSize = 6;
+  const [instanceFilter, setInstanceFilter] = useState("");
+  const pageSize = 10;
+  const { data: flowPage, isLoading } = useMessageFlowsQuery(instanceFilter || undefined, page, pageSize);
+  const { data: messagesPage } = useCustomMessagesQuery(1, 10);
+  const messages = messagesPage?.items ?? [];
+  const { data: instances } = useInstancesQuery();
+  const { mutateAsync, isPending, error } = useCreateMessageFlowMutation();
+  const updateFlow = useUpdateMessageFlowMutation();
+  const deleteFlow = useDeleteMessageFlowMutation();
+  const lazyFlow = useLazyMessageFlow();
+  const { addToast } = useToast();
 
   const form = useForm<FlowFormValues>({
     resolver: zodResolver(flowSchema),
@@ -132,6 +134,7 @@ export function MessageFlowsPanel() {
           order: step.order
         }))
       });
+      setPage(1);
     } finally {
       form.reset({
         ...flowDefaults,
@@ -187,12 +190,9 @@ export function MessageFlowsPanel() {
     }
   }
 
-  const sortedFlows = useMemo(() => {
-    if (!flows) return [];
-    return [...flows].sort((a, b) => a.name.localeCompare(b.name));
-  }, [flows]);
-  const totalPages = Math.max(1, Math.ceil(sortedFlows.length / pageSize));
-  const pagedFlows = sortedFlows.slice((page - 1) * pageSize, page * pageSize);
+  const flows = useMemo(() => flowPage?.items ?? [], [flowPage]);
+  const totalPages = Math.max(1, flowPage?.total_pages ?? 1);
+  const currentPage = flowPage?.page ?? page;
   const instanceOptions = useMemo(() => {
     const names = new Set<string>();
     instances?.forEach((instance) => names.add(instance.instance_name));
@@ -201,22 +201,31 @@ export function MessageFlowsPanel() {
   }, [instances, flows]);
 
   useEffect(() => {
+    if (!flowPage) return;
     if (page > totalPages) {
       setPage(totalPages);
     }
-  }, [page, totalPages]);
+  }, [flowPage, page, totalPages]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [instanceFilter]);
 
   const columns = useMemo<ColumnDef<MessageFlow>[]>(() => {
     return [
       {
         header: "Nome",
         accessorKey: "name",
-        cell: ({ row }) => <span className="font-semibold">{row.original.name}</span>
+        cell: ({ row }) => <span className="block max-w-[240px] truncate font-semibold">{row.original.name}</span>
       },
       {
         header: "Descrição",
         accessorKey: "description",
-        cell: ({ row }) => <span className="text-sm text-muted-foreground">{row.original.description ?? "Sem descrição."}</span>
+        cell: ({ row }) => (
+          <span className="block max-w-3xl truncate break-words text-sm text-muted-foreground">
+            {row.original.description ?? "Sem descrição."}
+          </span>
+        )
       },
       {
         header: "Passos",
@@ -230,7 +239,7 @@ export function MessageFlowsPanel() {
       {
         header: "Atualizado em",
         accessorKey: "updated_at",
-        cell: ({ row }) => <span className="text-xs text-muted-foreground">{new Date(row.original.updated_at).toLocaleString("pt-BR")}</span>
+        cell: ({ row }) => <span className="whitespace-nowrap text-xs text-muted-foreground">{new Date(row.original.updated_at).toLocaleString("pt-BR")}</span>
       },
       {
         id: "actions",
@@ -303,15 +312,27 @@ export function MessageFlowsPanel() {
       <AuthGate>
         <div className="space-y-4">
           <div className="flex flex-col gap-3 rounded-2xl border bg-muted/30 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex gap-3">
-                <Input placeholder="ID do fluxo" value={detailId} onChange={(event) => setDetailId(event.target.value)} className="w-48" />
-                <Button onClick={fetchDetail} disabled={lazyFlow.isPending}>
-                  Consultar
-                </Button>
-              </div>
-              <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                <Button onClick={() => setDialogOpen(true)}>Novo fluxo</Button>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Input placeholder="ID do fluxo" value={detailId} onChange={(event) => setDetailId(event.target.value)} className="w-48" />
+              <Button onClick={fetchDetail} disabled={lazyFlow.isPending}>
+                Consultar
+              </Button>
+              <select
+                className="h-10 w-48 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                value={instanceFilter}
+                onChange={(event) => setInstanceFilter(event.target.value)}
+              >
+                <option value="">Todas as instâncias</option>
+                {instanceOptions.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+              <Button onClick={() => setDialogOpen(true)}>Novo fluxo</Button>
                 <DialogContent className="max-w-3xl">
                   <DialogHeader>
                     <DialogTitle>Criar fluxo</DialogTitle>
@@ -320,7 +341,7 @@ export function MessageFlowsPanel() {
                   <Form {...form}>
                     <form className="space-y-4" onSubmit={form.handleSubmit(handleSubmit)}>
                       {stepsErrorCreate ? (
-                        <Alert variant="destructive">
+                        <Alert className="border-destructive/60 bg-destructive/5 text-destructive">
                           <AlertTitle>Passos repetidos</AlertTitle>
                           <AlertDescription>{stepsErrorCreate}</AlertDescription>
                         </Alert>
@@ -466,7 +487,7 @@ export function MessageFlowsPanel() {
                   <Form {...editForm}>
                     <form className="space-y-4" onSubmit={editForm.handleSubmit(handleEditSubmit)}>
                       {stepsErrorEdit ? (
-                        <Alert variant="destructive">
+                        <Alert className="border-destructive/60 bg-destructive/5 text-destructive">
                           <AlertTitle>Passos repetidos</AlertTitle>
                           <AlertDescription>{stepsErrorEdit}</AlertDescription>
                         </Alert>
@@ -620,19 +641,27 @@ export function MessageFlowsPanel() {
             ) : (
               <ScrollArea className="rounded-2xl">
                 <DataTable
-                  data={pagedFlows}
+                  data={flows}
                   columns={columns}
                   emptyMessage="Nenhum fluxo cadastrado."
                   footer={
                     <div className="flex items-center justify-between text-sm text-muted-foreground">
-                      <span>
-                        Página {page} de {totalPages}
-                      </span>
+                      <span>Página {currentPage} de {totalPages}</span>
                       <div className="flex gap-2">
-                        <Button variant="ghost" size="sm" onClick={() => setPage((prev) => Math.max(1, prev - 1))} disabled={page === 1}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setPage((prev) => Math.max(1, (flowPage?.page ?? prev) - 1))}
+                          disabled={currentPage <= 1}
+                        >
                           Anterior
                         </Button>
-                        <Button variant="ghost" size="sm" onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))} disabled={page === totalPages}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setPage((prev) => Math.min(totalPages, (flowPage?.page ?? prev) + 1))}
+                          disabled={currentPage >= totalPages}
+                        >
                           Próxima
                         </Button>
                       </div>

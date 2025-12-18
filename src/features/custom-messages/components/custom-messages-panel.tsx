@@ -99,7 +99,6 @@ function decodeFileName(value?: string | null) {
 export function CustomMessagesPanel() {
   const { token, tokenType } = useAuth();
   const { addToast } = useToast();
-  const { data, isLoading, refetch } = useCustomMessagesQuery();
   const { mutateAsync, isPending, error } = useCreateCustomMessageMutation();
   const deleteMessage = useDeleteCustomMessageMutation();
   const updateMessage = useUpdateCustomMessageMutation();
@@ -112,7 +111,8 @@ export function CustomMessagesPanel() {
   const [editingMessage, setEditingMessage] = useState<CustomMessage | null>(null);
   const [editExistingFileName, setEditExistingFileName] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const pageSize = 6;
+  const pageSize = 10;
+  const { data, isLoading } = useCustomMessagesQuery(page, pageSize);
   const form = useForm<CustomMessageFormValues>({
     resolver: zodResolver(customMessageSchema),
     defaultValues: messageDefaults
@@ -138,26 +138,22 @@ export function CustomMessagesPanel() {
   const accept = useMemo(() => getAcceptByType(messageType), [messageType]);
   const editAccept = useMemo(() => getAcceptByType(editMessageType), [editMessageType]);
 
-  const orderedMessages = useMemo(() => {
-    if (!data) return [];
-    return [...data].sort((a, b) => a.title.localeCompare(b.title));
-  }, [data]);
+  const messages = data?.items ?? [];
 
   const router = useRouter();
 
-  const totalPages = Math.max(1, Math.ceil(orderedMessages.length / pageSize));
-  const pagedMessages = orderedMessages.slice((page - 1) * pageSize, page * pageSize);
+  const totalPages = Math.max(1, data?.total_pages ?? 1);
+  const currentPage = data?.page ?? page;
 
   const handleDelete = useCallback(
     async (id: number) => {
       await deleteMessage.mutateAsync(id);
-      await refetch();
       setPage(1);
       setSelectedMessage(null);
       setViewDialogOpen(false);
       router.refresh();
     },
-    [deleteMessage, refetch, router]
+    [deleteMessage, router]
   );
   const getDownloadFileName = useCallback((message: CustomMessage | null) => {
     if (!message) return null;
@@ -211,10 +207,11 @@ export function CustomMessagesPanel() {
   }, [addToast, getDownloadFileName, selectedMessage, token, tokenType]);
 
   useEffect(() => {
+    if (!data) return;
     if (page > totalPages) {
       setPage(totalPages);
     }
-  }, [totalPages, page]);
+  }, [data, totalPages, page]);
 
   useEffect(() => {
     if (messageType === "TEXT") {
@@ -235,7 +232,7 @@ export function CustomMessagesPanel() {
       {
         header: "Título",
         accessorKey: "title",
-        cell: ({ row }) => <span className="font-semibold">{row.original.title}</span>
+        cell: ({ row }) => <span className="block max-w-[220px] truncate font-semibold">{row.original.title}</span>
       },
       {
         header: "Tipo",
@@ -246,15 +243,15 @@ export function CustomMessagesPanel() {
         header: "Conteúdo",
         accessorKey: "content",
         cell: ({ row }) => (
-          <span className="max-w-xs truncate text-sm text-muted-foreground">
-            {row.original.content ?? <span className="text-xs italic text-muted-foreground">Sem conteúdo textual.</span>}
+          <span className="block max-w-3xl truncate break-words text-sm text-muted-foreground">
+            {row.original.content ?? "Sem conteúdo textual."}
           </span>
         )
       },
       {
         header: "Atualizado em",
         accessorKey: "updated_at",
-        cell: ({ row }) => <span className="text-xs text-muted-foreground">{new Date(row.original.updated_at).toLocaleString("pt-BR")}</span>
+        cell: ({ row }) => <span className="whitespace-nowrap text-xs text-muted-foreground">{new Date(row.original.updated_at).toLocaleString("pt-BR")}</span>
       },
       {
         id: "actions",
@@ -310,7 +307,7 @@ export function CustomMessagesPanel() {
         )
       }
     ];
-  }, [deleteMessage, handleDelete]);
+  }, [deleteMessage, editForm, getDownloadFileName, handleDelete, setEditHasFile]);
 
   async function handleSubmit(values: CustomMessageFormValues) {
     let fileName: string | undefined;
@@ -340,6 +337,7 @@ export function CustomMessagesPanel() {
         file_name: fileName,
         file_data_base64: fileBase64
       });
+      setPage(1);
     } finally {
       setFile(null);
       form.reset(messageDefaults);
@@ -618,17 +616,27 @@ export function CustomMessagesPanel() {
             ) : (
               <ScrollArea className="rounded-2xl">
                 <DataTable
-                  data={pagedMessages}
+                  data={messages}
                   columns={columns}
                   emptyMessage="Nenhuma mensagem cadastrada."
                   footer={
                     <div className="flex items-center justify-between text-sm text-muted-foreground">
-                      <span>Página {page} de {totalPages}</span>
+                      <span>Página {currentPage} de {totalPages}</span>
                       <div className="flex gap-2">
-                        <Button variant="ghost" size="sm" onClick={() => setPage((prev) => Math.max(1, prev - 1))} disabled={page === 1}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setPage((prev) => Math.max(1, (data?.page ?? prev) - 1))}
+                          disabled={currentPage <= 1}
+                        >
                           Anterior
                         </Button>
-                        <Button variant="ghost" size="sm" onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))} disabled={page === totalPages}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setPage((prev) => Math.min(totalPages, (data?.page ?? prev) + 1))}
+                          disabled={currentPage >= totalPages}
+                        >
                           Próxima
                         </Button>
                       </div>
