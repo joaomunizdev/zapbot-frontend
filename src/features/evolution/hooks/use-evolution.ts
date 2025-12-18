@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createEvolutionInstance, deleteInstance, disconnectInstance, getInstanceQr, getInstanceState, listInstances, sendInstanceMessage } from "../api/evolution";
 import { useAuth } from "@/features/auth/context/auth-context";
 import type { CreateEvolutionApiInstancePayload, SendInstanceMessagePayload } from "@/lib/types";
@@ -97,6 +97,7 @@ export function useInstancesQuery() {
 
 export function useDeleteInstanceMutation() {
   const { token, tokenType } = useAuth();
+  const queryClient = useQueryClient();
   const { addToast } = useToast();
   return useMutation({
     mutationKey: ["evolution:delete_instance"],
@@ -104,12 +105,16 @@ export function useDeleteInstanceMutation() {
       assertToken(token);
       return deleteInstance(instance, token, tokenType);
     },
-    onSuccess: () => {
+    onSuccess: (_data, instance) => {
       addToast({
         title: "Conexão deletada",
         description: "A conexão foi removida com sucesso.",
         variant: "success"
       });
+      queryClient.setQueryData<Instance[]>(["evolution:instances"], (current) =>
+        current ? current.filter((item) => item.instance_name !== instance) : current
+      );
+      queryClient.invalidateQueries({ queryKey: ["evolution:instances"] });
     },
     onError: (error: unknown) => {
       addToast({

@@ -58,6 +58,7 @@ export type MessageFlow = {
   id: number;
   name: string;
   description: string | null;
+  instance_name: string;
   steps: MessageFlowStep[];
   created_at: string;
   updated_at: string;

@@ -23,3 +23,22 @@ export function getMessageFlow(flowId: number, token: string, tokenType: string)
     tokenType
   });
 }
+
+export function updateMessageFlow(flowId: number, payload: CreateMessageFlowPayload, token: string, tokenType: string, instance: string) {
+  return apiRequest<MessageFlow>(`/message_flows/${flowId}`, {
+    method: "PUT",
+    body: payload,
+    token,
+    tokenType,
+    query: { instance }
+  });
+}
+
+export function deleteMessageFlow(flowId: number, token: string, tokenType: string, instance: string) {
+  return apiRequest<void>(`/message_flows/${flowId}`, {
+    method: "DELETE",
+    token,
+    tokenType,
+    query: { instance }
+  });
+}

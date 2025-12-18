@@ -6,7 +6,7 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FeatureCard } from "@/features/shared/components/feature-card";
 import { AuthGate } from "@/features/auth/components/auth-gate";
-import { useCreateMessageFlowMutation, useLazyMessageFlow, useMessageFlowsQuery } from "../hooks/use-message-flows";
+import { useCreateMessageFlowMutation, useDeleteMessageFlowMutation, useLazyMessageFlow, useMessageFlowsQuery, useUpdateMessageFlowMutation } from "../hooks/use-message-flows";
 import { useCustomMessagesQuery } from "@/features/custom-messages/hooks/use-custom-messages";
 import { useInstancesQuery } from "@/features/evolution/hooks/use-evolution";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -17,11 +17,13 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, MoreVertical, Eye, Pencil } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/shared/data-table";
 import type { MessageFlow } from "@/lib/types";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useToast } from "@/components/ui/use-toast";
 
 const flowSchema = z.object({
   instance_name: z.string().min(1, "Selecione uma instância."),
@@ -51,12 +53,17 @@ export function MessageFlowsPanel() {
   const { data: messages } = useCustomMessagesQuery();
   const { data: instances } = useInstancesQuery();
   const { mutateAsync, isPending, error } = useCreateMessageFlowMutation();
+  const updateFlow = useUpdateMessageFlowMutation();
+  const deleteFlow = useDeleteMessageFlowMutation();
   const lazyFlow = useLazyMessageFlow();
+  const { addToast } = useToast();
   const [detailId, setDetailId] = useState("");
   const [detailError, setDetailError] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [selectedFlow, setSelectedFlow] = useState<MessageFlow | null>(null);
+  const [editingFlow, setEditingFlow] = useState<MessageFlow | null>(null);
   const [page, setPage] = useState(1);
   const pageSize = 6;
 
@@ -70,7 +77,51 @@ export function MessageFlowsPanel() {
     name: "steps"
   });
 
+  const editForm = useForm<FlowFormValues>({
+    resolver: zodResolver(flowSchema),
+    defaultValues: flowDefaults
+  });
+
+  const { fields: editFields, append: editAppend, remove: editRemove, replace: editReplace } = useFieldArray({
+    control: editForm.control,
+    name: "steps"
+  });
+
+  const [stepsErrorCreate, setStepsErrorCreate] = useState<string | null>(null);
+  const [stepsErrorEdit, setStepsErrorEdit] = useState<string | null>(null);
+
+  function hasDuplicateOrders(
+    steps: { order: number; custom_message_id: string }[],
+    setError: typeof form.setError,
+    setMessage: (value: string | null) => void
+  ) {
+    setMessage(null);
+    const counts: Record<number, number> = {};
+    const titlesById = new Map(messages?.map((msg) => [String(msg.id), msg.title]));
+    const orderTitles: Record<number, string[]> = {};
+    steps.forEach((step) => {
+      counts[step.order] = (counts[step.order] || 0) + 1;
+      const title = titlesById.get(step.custom_message_id) ?? `Mensagem ${step.custom_message_id}`;
+      orderTitles[step.order] = orderTitles[step.order] ? [...orderTitles[step.order], title] : [title];
+    });
+    const duplicates = Object.entries(counts).filter(([, count]) => count > 1);
+    if (duplicates.length === 0) return false;
+    steps.forEach((step, index) => {
+      if (counts[step.order] > 1) {
+        setError(`steps.${index}.order`, { message: "Ordem repetida." });
+      }
+    });
+    const description = duplicates
+      .map(([order]) => `Ordem ${order}: ${orderTitles[Number(order)].join(", ")}`)
+      .join(" | ");
+    setMessage(description);
+    return true;
+  }
+
   async function handleSubmit(values: FlowFormValues) {
+    form.clearErrors("steps");
+    setStepsErrorCreate(null);
+    if (hasDuplicateOrders(values.steps, form.setError, setStepsErrorCreate)) return;
     try {
       await mutateAsync({
         instance_name: values.instance_name,
@@ -87,6 +138,35 @@ export function MessageFlowsPanel() {
         steps: flowDefaults.steps.map((step) => ({ ...step }))
       });
       setDialogOpen(false);
+    }
+  }
+
+  async function handleEditSubmit(values: FlowFormValues) {
+    if (!editingFlow) return;
+    editForm.clearErrors("steps");
+    setStepsErrorEdit(null);
+    if (hasDuplicateOrders(values.steps, editForm.setError, setStepsErrorEdit)) return;
+    try {
+      await updateFlow.mutateAsync({
+        id: editingFlow.id,
+        instance: values.instance_name,
+        payload: {
+          instance_name: values.instance_name,
+          name: values.name,
+          description: values.description,
+          steps: values.steps.map((step) => ({
+            custom_message_id: Number(step.custom_message_id),
+            order: step.order
+          }))
+        }
+      });
+      setEditDialogOpen(false);
+      setEditingFlow(null);
+    } finally {
+      editForm.reset({
+        ...flowDefaults,
+        steps: flowDefaults.steps.map((step) => ({ ...step }))
+      });
     }
   }
 
@@ -113,6 +193,12 @@ export function MessageFlowsPanel() {
   }, [flows]);
   const totalPages = Math.max(1, Math.ceil(sortedFlows.length / pageSize));
   const pagedFlows = sortedFlows.slice((page - 1) * pageSize, page * pageSize);
+  const instanceOptions = useMemo(() => {
+    const names = new Set<string>();
+    instances?.forEach((instance) => names.add(instance.instance_name));
+    flows?.forEach((flow) => names.add(flow.instance_name));
+    return Array.from(names);
+  }, [instances, flows]);
 
   useEffect(() => {
     if (page > totalPages) {
@@ -150,22 +236,67 @@ export function MessageFlowsPanel() {
         id: "actions",
         header: "",
         cell: ({ row }) => (
-          <div className="text-right">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setSelectedFlow(row.original);
-                setViewDialogOpen(true);
-              }}
-            >
-              Visualizar
-            </Button>
-          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Ações do fluxo">
+                <MoreVertical className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onClick={() => {
+                  setSelectedFlow(row.original);
+                  setViewDialogOpen(true);
+                }}
+              >
+                <Eye className="mr-2 h-4 w-4" />
+                Visualizar
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => {
+                  setEditingFlow(row.original);
+                  editForm.reset({
+                    instance_name: row.original.instance_name,
+                    name: row.original.name,
+                    description: row.original.description ?? "",
+                    steps: row.original.steps.map((step) => ({
+                      custom_message_id: String(step.custom_message.id),
+                      order: step.step_order
+                    }))
+                  });
+                  editReplace(
+                    row.original.steps.map((step) => ({
+                      id: step.id,
+                      custom_message_id: String(step.custom_message.id),
+                      order: step.step_order
+                    }))
+                  );
+                  setEditDialogOpen(true);
+                }}
+              >
+                <Pencil className="mr-2 h-4 w-4" />
+                Editar
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() =>
+                  deleteFlow.mutateAsync({ id: row.original.id, instance: row.original.instance_name }).then(() => {
+                    setSelectedFlow(null);
+                    setViewDialogOpen(false);
+                  })
+                }
+                disabled={deleteFlow.isPending}
+                className="text-destructive focus:text-destructive"
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Deletar
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         )
       }
     ];
-  }, []);
+  }, [deleteFlow, editForm, editReplace]);
 
   return (
     <FeatureCard title="Fluxos de mensagens" description="Monte sequências com mensagens personalizadas.">
@@ -188,6 +319,12 @@ export function MessageFlowsPanel() {
                   </DialogHeader>
                   <Form {...form}>
                     <form className="space-y-4" onSubmit={form.handleSubmit(handleSubmit)}>
+                      {stepsErrorCreate ? (
+                        <Alert variant="destructive">
+                          <AlertTitle>Passos repetidos</AlertTitle>
+                          <AlertDescription>{stepsErrorCreate}</AlertDescription>
+                        </Alert>
+                      ) : null}
                       <FormField
                         control={form.control}
                         name="instance_name"
@@ -201,9 +338,9 @@ export function MessageFlowsPanel() {
                                 onChange={field.onChange}
                               >
                                 <option value="">Selecione</option>
-                                {instances?.map((instance) => (
-                                  <option key={instance.id} value={instance.instance_name}>
-                                    {instance.instance_name}
+                                {instanceOptions.map((name) => (
+                                  <option key={name} value={name}>
+                                    {name}
                                   </option>
                                 ))}
                               </select>
@@ -314,6 +451,152 @@ export function MessageFlowsPanel() {
                         <Alert>
                           <AlertTitle>Erro ao salvar</AlertTitle>
                           <AlertDescription>{error instanceof Error ? error.message : "Tente novamente."}</AlertDescription>
+                        </Alert>
+                      ) : null}
+                    </form>
+                  </Form>
+                </DialogContent>
+              </Dialog>
+              <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+                <DialogContent className="max-w-3xl">
+                  <DialogHeader>
+                    <DialogTitle>Editar fluxo</DialogTitle>
+                    <DialogDescription>Altere os passos e dados do fluxo.</DialogDescription>
+                  </DialogHeader>
+                  <Form {...editForm}>
+                    <form className="space-y-4" onSubmit={editForm.handleSubmit(handleEditSubmit)}>
+                      {stepsErrorEdit ? (
+                        <Alert variant="destructive">
+                          <AlertTitle>Passos repetidos</AlertTitle>
+                          <AlertDescription>{stepsErrorEdit}</AlertDescription>
+                        </Alert>
+                      ) : null}
+                      <FormField
+                        control={editForm.control}
+                        name="instance_name"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Instância</FormLabel>
+                            <FormControl>
+                              <select
+                                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                value={field.value}
+                                onChange={field.onChange}
+                              >
+                                <option value="">Selecione</option>
+                                {instanceOptions.map((name) => (
+                                  <option key={name} value={name}>
+                                    {name}
+                                  </option>
+                                ))}
+                              </select>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={editForm.control}
+                        name="name"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Nome</FormLabel>
+                            <FormControl>
+                              <Input placeholder="Fluxo boas-vindas" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={editForm.control}
+                        name="description"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Descrição</FormLabel>
+                            <FormControl>
+                              <Textarea placeholder="Objetivo do fluxo (opcional)" rows={3} {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <p className="text-sm font-semibold text-muted-foreground">Passos</p>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => editAppend({ custom_message_id: "", order: editFields.length + 1 })}
+                            disabled={!messages || messages.length === 0}
+                          >
+                            <Plus className="mr-2 h-4 w-4" />
+                            Adicionar
+                          </Button>
+                        </div>
+                        {editFields.map((field, index) => (
+                          <div key={field.id} className="space-y-2 rounded-2xl border border-dashed border-border/80 p-3">
+                            <div className="flex items-center justify-between text-xs uppercase tracking-widest text-muted-foreground">
+                              <span>Passo {index + 1}</span>
+                              <button type="button" className="text-destructive" onClick={() => editRemove(index)} aria-label={`Remover passo ${index + 1}`}>
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                            <FormField
+                              control={editForm.control}
+                              name={`steps.${index}.custom_message_id`}
+                              render={({ field: stepField }) => (
+                                <FormItem>
+                                  <FormLabel>Mensagem</FormLabel>
+                                  <FormControl>
+                                    <select
+                                      className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                      value={stepField.value}
+                                      onChange={stepField.onChange}
+                                    >
+                                      <option value="">Selecione</option>
+                                      {messages?.map((message) => (
+                                        <option key={message.id} value={message.id}>
+                                          {message.title}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={editForm.control}
+                              name={`steps.${index}.order`}
+                              render={({ field: orderField }) => (
+                                <FormItem>
+                                  <FormLabel>Ordem</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      type="number"
+                                      min={1}
+                                      value={orderField.value}
+                                      onChange={(event) => orderField.onChange(Number(event.target.value) || 1)}
+                                    />
+                                  </FormControl>
+                                  <FormDescription>Defina a prioridade de execução.</FormDescription>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                        ))}
+                      </div>
+
+                      <Button type="submit" className="w-full" disabled={updateFlow.isPending}>
+                        {updateFlow.isPending ? "Salvando..." : "Salvar alterações"}
+                      </Button>
+                      {updateFlow.error ? (
+                        <Alert>
+                          <AlertTitle>Erro ao salvar</AlertTitle>
+                          <AlertDescription>{updateFlow.error instanceof Error ? updateFlow.error.message : "Tente novamente."}</AlertDescription>
                         </Alert>
                       ) : null}
                     </form>

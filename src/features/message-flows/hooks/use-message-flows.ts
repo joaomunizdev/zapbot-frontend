@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createMessageFlow, getMessageFlow, listMessageFlows } from "../api/message-flows";
+import { createMessageFlow, deleteMessageFlow, getMessageFlow, listMessageFlows, updateMessageFlow } from "../api/message-flows";
 import { useAuth } from "@/features/auth/context/auth-context";
 import type { CreateMessageFlowPayload } from "@/lib/types";
 import { useToast } from "@/components/ui/use-toast";
@@ -72,6 +72,67 @@ export function useLazyMessageFlow() {
         title: "Fluxo encontrado",
         description: "Fluxo carregado com sucesso.",
         variant: "success"
+      });
+    }
+  });
+}
+
+export function useUpdateMessageFlowMutation() {
+  const { token, tokenType } = useAuth();
+  const queryClient = useQueryClient();
+  const { addToast } = useToast();
+
+  return useMutation({
+    mutationKey: ["message_flows:update"],
+    mutationFn: ({ id, payload, instance }: { id: number; payload: CreateMessageFlowPayload; instance: string }) => {
+      assertToken(token);
+      return updateMessageFlow(id, payload, token, tokenType, instance);
+    },
+    onSuccess: () => {
+      addToast({
+        title: "Fluxo atualizado",
+        description: "O fluxo foi salvo.",
+        variant: "success"
+      });
+      queryClient.invalidateQueries({ queryKey: ["message_flows"] });
+    },
+    onError: (error: unknown) => {
+      addToast({
+        title: "Erro ao atualizar fluxo",
+        description: error instanceof Error ? error.message : "Tente novamente.",
+        variant: "destructive"
+      });
+    }
+  });
+}
+
+export function useDeleteMessageFlowMutation() {
+  const { token, tokenType } = useAuth();
+  const queryClient = useQueryClient();
+  const { addToast } = useToast();
+
+  return useMutation({
+    mutationKey: ["message_flows:delete"],
+    mutationFn: ({ id, instance }: { id: number; instance: string }) => {
+      assertToken(token);
+      return deleteMessageFlow(id, token, tokenType, instance);
+    },
+    onSuccess: (_data, { id }) => {
+      addToast({
+        title: "Fluxo removido",
+        description: "O fluxo foi deletado.",
+        variant: "success"
+      });
+      queryClient.setQueryData<MessageFlow[]>(["message_flows"], (current) =>
+        current ? current.filter((flow) => flow.id !== id) : current
+      );
+      queryClient.invalidateQueries({ queryKey: ["message_flows"] });
+    },
+    onError: (error: unknown) => {
+      addToast({
+        title: "Erro ao deletar fluxo",
+        description: error instanceof Error ? error.message : "Tente novamente.",
+        variant: "destructive"
       });
     }
   });
