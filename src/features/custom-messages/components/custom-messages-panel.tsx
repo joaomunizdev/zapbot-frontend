@@ -28,6 +28,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
+import { API_BASE_URL } from "@/lib/api-client";
+import { useAuth } from "@/features/auth/context/auth-context";
+import { useToast } from "@/components/ui/use-toast";
 
 const customMessageSchema = z
   .object({
@@ -84,7 +87,18 @@ function isFileValidForType(file: File, type: MessageType) {
   return true;
 }
 
+function decodeFileName(value?: string | null) {
+  if (!value) return null;
+  try {
+    return atob(value);
+  } catch {
+    return value;
+  }
+}
+
 export function CustomMessagesPanel() {
+  const { token, tokenType } = useAuth();
+  const { addToast } = useToast();
   const { data, isLoading, refetch } = useCustomMessagesQuery();
   const { mutateAsync, isPending, error } = useCreateCustomMessageMutation();
   const deleteMessage = useDeleteCustomMessageMutation();
@@ -144,6 +158,56 @@ export function CustomMessagesPanel() {
     },
     [deleteMessage, refetch, router]
   );
+  const getDownloadFileName = useCallback((message: CustomMessage | null) => {
+    if (!message) return null;
+    if (message.media_path) {
+      return message.media_path.replace(/^custom-messages\/user_\d+\//, "");
+    }
+    const decoded = decodeFileName(message.media_name_base64);
+    return decoded || null;
+  }, []);
+
+  const handleDownload = useCallback(async () => {
+    const fileName = getDownloadFileName(selectedMessage);
+    if (!selectedMessage || !fileName) {
+      addToast({
+        title: "Arquivo indisponível",
+        description: "Nenhuma mídia encontrada para esta mensagem.",
+        variant: "destructive"
+      });
+      return;
+    }
+    try {
+      const url = new URL("/custom_messages/media", API_BASE_URL);
+      url.searchParams.set("file_name", fileName);
+      const headers = new Headers();
+      if (token) {
+        headers.set("Authorization", `${tokenType ?? "Bearer"} ${token}`);
+      }
+      const response = await fetch(url.toString(), {
+        method: "GET",
+        headers
+      });
+      if (!response.ok) {
+        throw new Error("Não foi possível baixar o arquivo.");
+      }
+      const blob = await response.blob();
+      const downloadUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(downloadUrl);
+    } catch (err) {
+      addToast({
+        title: "Erro no download",
+        description: err instanceof Error ? err.message : "Tente novamente.",
+        variant: "destructive"
+      });
+    }
+  }, [addToast, getDownloadFileName, selectedMessage, token, tokenType]);
 
   useEffect(() => {
     if (page > totalPages) {
@@ -584,6 +648,16 @@ export function CustomMessagesPanel() {
                 <div className="text-xs text-muted-foreground">
                   Atualizado em {new Date(selectedMessage.updated_at).toLocaleString("pt-BR")}
                 </div>
+                {getDownloadFileName(selectedMessage) ? (
+                  <Button
+                    variant="secondary"
+                    onClick={handleDownload}
+                    className="w-full"
+                    disabled={selectedMessage.message_type === "TEXT"}
+                  >
+                    Baixar mídia
+                  </Button>
+                ) : null}
               </div>
             ) : null}
           </DialogContent>
