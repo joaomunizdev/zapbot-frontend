@@ -110,6 +110,7 @@ export function CustomMessagesPanel() {
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [selectedMessage, setSelectedMessage] = useState<CustomMessage | null>(null);
   const [editingMessage, setEditingMessage] = useState<CustomMessage | null>(null);
+  const [editExistingFileName, setEditExistingFileName] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const pageSize = 6;
   const form = useForm<CustomMessageFormValues>({
@@ -225,6 +226,7 @@ export function CustomMessagesPanel() {
     if (editMessageType === "TEXT") {
       setEditFile(null);
       setEditHasFile(false);
+      setEditExistingFileName(null);
     }
   }, [editMessageType, setEditHasFile]);
 
@@ -277,14 +279,17 @@ export function CustomMessagesPanel() {
               <DropdownMenuItem
                 onClick={() => {
                   setEditingMessage(row.original);
+                  const existingFile =
+                    row.original.message_type === "TEXT" ? null : getDownloadFileName(row.original);
+                  setEditExistingFileName(existingFile);
                   editForm.reset({
                     title: row.original.title,
                     message_type: row.original.message_type,
                     content: row.original.content ?? "",
-                    has_file: false
+                    has_file: row.original.message_type === "TEXT" ? false : Boolean(existingFile)
                   });
                   setEditFile(null);
-                  setEditHasFile(false);
+                  setEditHasFile(row.original.message_type === "TEXT" ? false : Boolean(existingFile));
                   setEditDialogOpen(true);
                 }}
               >
@@ -348,11 +353,12 @@ export function CustomMessagesPanel() {
     let fileBase64: string | undefined;
 
     if (values.message_type !== "TEXT") {
-      if (!editFile) {
+      const existingFile = editExistingFileName;
+      if (!editFile && !existingFile) {
         editForm.setError("has_file", { message: "Envie um arquivo de mídia." });
         return;
       }
-      if (!isFileValidForType(editFile, values.message_type)) {
+      if (editFile && !isFileValidForType(editFile, values.message_type)) {
         editForm.setError("has_file", { message: "Formato de arquivo inválido para este tipo." });
         return;
       }
@@ -584,7 +590,11 @@ export function CustomMessagesPanel() {
                               }}
                             />
                           </FormControl>
-                          {editFile ? <p className="text-xs text-muted-foreground">{editFile.name}</p> : null}
+                          {editFile ? (
+                            <p className="text-xs text-muted-foreground">{editFile.name}</p>
+                          ) : editExistingFileName && editMessageType !== "TEXT" ? (
+                            <p className="text-xs text-muted-foreground">Atual: {editExistingFileName}</p>
+                          ) : null}
                           <FormMessage />
                         </FormItem>
                       )}
