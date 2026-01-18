@@ -8,14 +8,14 @@ function assertToken(token: string | null): asserts token is string {
   if (!token) throw new Error("Faça login para continuar.");
 }
 
-export function useCustomMessagesQuery(page: number, pageSize: number) {
+export function useCustomMessagesQuery(page: number, pageSize: number, name?: string) {
   const { token, tokenType, isAuthenticated } = useAuth();
 
   return useQuery({
-    queryKey: ["custom_messages", page, pageSize],
+    queryKey: ["custom_messages", name ?? "all", page, pageSize],
     queryFn: () => {
       assertToken(token);
-      return listCustomMessages(token, tokenType, { page, pageSize });
+      return listCustomMessages(token, tokenType, { page, pageSize, name });
     },
     enabled: isAuthenticated
   });

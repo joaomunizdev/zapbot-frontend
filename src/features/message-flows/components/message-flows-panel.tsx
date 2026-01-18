@@ -6,7 +6,7 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FeatureCard } from "@/features/shared/components/feature-card";
 import { AuthGate } from "@/features/auth/components/auth-gate";
-import { useCreateMessageFlowMutation, useDeleteMessageFlowMutation, useLazyMessageFlow, useMessageFlowsQuery, useUpdateMessageFlowMutation } from "../hooks/use-message-flows";
+import { useCreateMessageFlowMutation, useDeleteMessageFlowMutation, useMessageFlowsQuery, useUpdateMessageFlowMutation } from "../hooks/use-message-flows";
 import { useCustomMessagesQuery } from "@/features/custom-messages/hooks/use-custom-messages";
 import { useInstancesQuery } from "@/features/evolution/hooks/use-evolution";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -23,7 +23,6 @@ import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/shared/data-table";
 import type { MessageFlow } from "@/lib/types";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { useToast } from "@/components/ui/use-toast";
 import { ImportBackupButton } from "@/features/imports/components/import-backup-button";
 
 const flowSchema = z.object({
@@ -50,8 +49,8 @@ const flowDefaults: FlowFormValues = {
 };
 
 export function MessageFlowsPanel() {
-  const [detailId, setDetailId] = useState("");
-  const [detailError, setDetailError] = useState<string | null>(null);
+  const [nameInput, setNameInput] = useState("");
+  const [nameFilter, setNameFilter] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
@@ -60,15 +59,13 @@ export function MessageFlowsPanel() {
   const [page, setPage] = useState(1);
   const [instanceFilter, setInstanceFilter] = useState("");
   const pageSize = 10;
-  const { data: flowPage, isLoading } = useMessageFlowsQuery(instanceFilter || undefined, page, pageSize);
+  const { data: flowPage, isLoading } = useMessageFlowsQuery(instanceFilter || undefined, page, pageSize, nameFilter || undefined);
   const { data: messagesPage } = useCustomMessagesQuery(1, 10);
   const messages = messagesPage?.items ?? [];
   const { data: instances } = useInstancesQuery();
   const { mutateAsync, isPending, error } = useCreateMessageFlowMutation();
   const updateFlow = useUpdateMessageFlowMutation();
   const deleteFlow = useDeleteMessageFlowMutation();
-  const lazyFlow = useLazyMessageFlow();
-  const { addToast } = useToast();
 
   const form = useForm<FlowFormValues>({
     resolver: zodResolver(flowSchema),
@@ -174,23 +171,6 @@ export function MessageFlowsPanel() {
     }
   }
 
-  async function fetchDetail() {
-    setDetailError(null);
-    if (!detailId) return;
-    const id = Number(detailId);
-    if (Number.isNaN(id)) {
-      setDetailError("Informe um ID válido.");
-      return;
-    }
-    try {
-      const data = await lazyFlow.mutateAsync(id);
-      setSelectedFlow(data);
-      setViewDialogOpen(true);
-    } catch (flowError) {
-      setDetailError(flowError instanceof Error ? flowError.message : "Não foi possível consultar o fluxo.");
-    }
-  }
-
   const flows = useMemo(() => flowPage?.items ?? [], [flowPage]);
   const totalPages = Math.max(1, flowPage?.total_pages ?? 1);
   const currentPage = flowPage?.page ?? page;
@@ -210,7 +190,7 @@ export function MessageFlowsPanel() {
 
   useEffect(() => {
     setPage(1);
-  }, [instanceFilter]);
+  }, [instanceFilter, nameFilter]);
 
   const columns = useMemo<ColumnDef<MessageFlow>[]>(() => {
     return [
@@ -315,8 +295,13 @@ export function MessageFlowsPanel() {
           <div className="flex flex-col gap-3 rounded-2xl border bg-muted/30 p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">
-                <Input placeholder="ID do fluxo" value={detailId} onChange={(event) => setDetailId(event.target.value)} className="w-48" />
-                <Button onClick={fetchDetail} disabled={lazyFlow.isPending}>
+                <Input placeholder="Título do fluxo" value={nameInput} onChange={(event) => setNameInput(event.target.value)} className="w-48" />
+                <Button
+                  onClick={() => {
+                    setNameFilter(nameInput.trim());
+                    setPage(1);
+                  }}
+                >
                   Consultar
                 </Button>
                 <select
@@ -629,11 +614,6 @@ export function MessageFlowsPanel() {
                 </Dialog>
               </div>
             </div>
-            {detailError ? (
-              <Alert className="mb-4">
-                <AlertDescription>{detailError}</AlertDescription>
-              </Alert>
-            ) : null}
           </div>
           <div className="rounded-2xl border bg-card/70">
             {isLoading ? (

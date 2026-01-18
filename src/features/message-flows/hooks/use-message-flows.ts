@@ -8,14 +8,14 @@ function assertToken(token: string | null): asserts token is string {
   if (!token) throw new Error("Token inválido.");
 }
 
-export function useMessageFlowsQuery(instance: string | undefined, page: number, pageSize: number) {
+export function useMessageFlowsQuery(instance: string | undefined, page: number, pageSize: number, name?: string) {
   const { token, tokenType, isAuthenticated } = useAuth();
 
   return useQuery({
-    queryKey: ["message_flows", instance ?? "all", page, pageSize],
+    queryKey: ["message_flows", instance ?? "all", name ?? "all", page, pageSize],
     queryFn: () => {
       assertToken(token);
-      return listMessageFlows(token, tokenType, { instance, page, pageSize });
+      return listMessageFlows(token, tokenType, { instance, page, pageSize, name });
     },
     enabled: isAuthenticated
   });

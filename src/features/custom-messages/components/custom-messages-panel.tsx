@@ -111,9 +111,11 @@ export function CustomMessagesPanel() {
   const [selectedMessage, setSelectedMessage] = useState<CustomMessage | null>(null);
   const [editingMessage, setEditingMessage] = useState<CustomMessage | null>(null);
   const [editExistingFileName, setEditExistingFileName] = useState<string | null>(null);
+  const [nameInput, setNameInput] = useState("");
+  const [nameFilter, setNameFilter] = useState("");
   const [page, setPage] = useState(1);
   const pageSize = 20;
-  const { data, isLoading } = useCustomMessagesQuery(page, pageSize);
+  const { data, isLoading } = useCustomMessagesQuery(page, pageSize, nameFilter || undefined);
   const form = useForm<CustomMessageFormValues>({
     resolver: zodResolver(customMessageSchema),
     defaultValues: messageDefaults
@@ -227,6 +229,9 @@ export function CustomMessagesPanel() {
       setEditExistingFileName(null);
     }
   }, [editMessageType, setEditHasFile]);
+  useEffect(() => {
+    setPage(1);
+  }, [nameFilter]);
 
   const columns = useMemo<ColumnDef<CustomMessage>[]>(() => {
     return [
@@ -391,19 +396,33 @@ export function CustomMessagesPanel() {
     <FeatureCard title="Mensagens personalizadas" description="Estruture conteúdos reutilizáveis para fluxos e envios manuais.">
       <AuthGate>
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm text-muted-foreground">Mensagens disponíveis</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <ImportBackupButton onImported={() => setPage(1)} />
-              <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                <Button onClick={() => setDialogOpen(true)}>Nova mensagem</Button>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>Nova mensagem personalizada</DialogTitle>
-              <DialogDescription>Cadastre conteúdos reutilizáveis para seus fluxos.</DialogDescription>
-            </DialogHeader>
+          <div className="flex flex-col gap-3 rounded-2xl border bg-muted/30 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <Input
+                  placeholder="Título da mensagem"
+                  value={nameInput}
+                  onChange={(event) => setNameInput(event.target.value)}
+                  className="w-56"
+                />
+                <Button
+                  onClick={() => {
+                    setNameFilter(nameInput.trim());
+                    setPage(1);
+                  }}
+                >
+                  Consultar
+                </Button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <ImportBackupButton onImported={() => setPage(1)} />
+                <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+                  <Button onClick={() => setDialogOpen(true)}>Nova mensagem</Button>
+                  <DialogContent className="max-w-2xl">
+                    <DialogHeader>
+                      <DialogTitle>Nova mensagem personalizada</DialogTitle>
+                      <DialogDescription>Cadastre conteúdos reutilizáveis para seus fluxos.</DialogDescription>
+                    </DialogHeader>
                 <Form {...form}>
                   <form className="space-y-3" onSubmit={form.handleSubmit(handleSubmit)}>
                     <FormField
@@ -608,6 +627,7 @@ export function CustomMessagesPanel() {
                 </Form>
               </DialogContent>
             </Dialog>
+              </div>
             </div>
           </div>
           <div className="rounded-2xl border bg-card/70">

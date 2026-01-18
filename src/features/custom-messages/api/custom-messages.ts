@@ -2,11 +2,16 @@ import { apiRequest } from "@/lib/api-client";
 import { normalizePaginatedResponse } from "@/lib/pagination";
 import type { CreateCustomMessagePayload, CustomMessage, PaginatedResponse } from "@/lib/types";
 
-export function listCustomMessages(token: string, tokenType: string, params: { page: number; pageSize: number }) {
+export function listCustomMessages(
+  token: string,
+  tokenType: string,
+  params: { page: number; pageSize: number; name?: string }
+) {
   return apiRequest<PaginatedResponse<CustomMessage> | CustomMessage[]>("/custom_messages", {
     token,
     tokenType,
     query: {
+      name: params.name,
       page: params.page,
       page_size: params.pageSize
     }
