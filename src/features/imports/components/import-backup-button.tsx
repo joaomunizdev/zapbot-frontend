@@ -56,7 +56,7 @@ export function ImportBackupButton({ onImported }: ImportBackupButtonProps) {
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <label className="text-sm font-medium">Instância</label>
+            <label className="text-sm font-medium">Whatsapp</label>
             <select
               className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               value={instanceName}

@@ -1,21 +1,21 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createCustomMessage, deleteCustomMessage, listCustomMessages, updateCustomMessage } from "../api/custom-messages";
 import { useAuth } from "@/features/auth/context/auth-context";
-import type { CreateCustomMessagePayload } from "@/lib/types";
+import type { CreateCustomMessagePayload, MessageType } from "@/lib/types";
 import { useToast } from "@/components/ui/use-toast";
 
 function assertToken(token: string | null): asserts token is string {
   if (!token) throw new Error("Faça login para continuar.");
 }
 
-export function useCustomMessagesQuery(page: number, pageSize: number, name?: string) {
+export function useCustomMessagesQuery(page: number, pageSize: number, name?: string, messageType?: MessageType) {
   const { token, tokenType, isAuthenticated } = useAuth();
 
   return useQuery({
-    queryKey: ["custom_messages", name ?? "all", page, pageSize],
+    queryKey: ["custom_messages", name ?? "all", messageType ?? "all", page, pageSize],
     queryFn: () => {
       assertToken(token);
-      return listCustomMessages(token, tokenType, { page, pageSize, name });
+      return listCustomMessages(token, tokenType, { page, pageSize, name, messageType });
     },
     enabled: isAuthenticated
   });

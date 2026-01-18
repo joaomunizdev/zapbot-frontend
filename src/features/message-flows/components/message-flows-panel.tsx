@@ -293,9 +293,17 @@ export function MessageFlowsPanel() {
       <AuthGate>
         <div className="space-y-4">
           <div className="flex flex-col gap-3 rounded-2xl border bg-muted/30 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <Input placeholder="Título do fluxo" value={nameInput} onChange={(event) => setNameInput(event.target.value)} className="w-48" />
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="space-y-1">
+                  <p className="text-xs text-muted-foreground">Título do fluxo</p>
+                  <Input
+                    placeholder="Digite o título do fluxo..."
+                    value={nameInput}
+                    onChange={(event) => setNameInput(event.target.value)}
+                    className="w-48"
+                  />
+                </div>
                 <Button
                   onClick={() => {
                     setNameFilter(nameInput.trim());
@@ -304,18 +312,21 @@ export function MessageFlowsPanel() {
                 >
                   Consultar
                 </Button>
-                <select
-                  className="h-10 w-48 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                  value={instanceFilter}
-                  onChange={(event) => setInstanceFilter(event.target.value)}
-                >
-                  <option value="">Todas as instâncias</option>
-                  {instanceOptions.map((name) => (
-                    <option key={name} value={name}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
+                <div className="space-y-1">
+                  <p className="text-xs text-muted-foreground">Whatsapp</p>
+                  <select
+                    className="h-10 w-48 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    value={instanceFilter}
+                    onChange={(event) => setInstanceFilter(event.target.value)}
+                  >
+                    <option value="">Todos</option>
+                    {instanceOptions.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div className="flex flex-wrap gap-2">
                 <ImportBackupButton onImported={() => setPage(1)} />

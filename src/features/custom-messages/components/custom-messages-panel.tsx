@@ -113,9 +113,16 @@ export function CustomMessagesPanel() {
   const [editExistingFileName, setEditExistingFileName] = useState<string | null>(null);
   const [nameInput, setNameInput] = useState("");
   const [nameFilter, setNameFilter] = useState("");
+  const [messageTypeInput, setMessageTypeInput] = useState<MessageType | "">("");
+  const [messageTypeFilter, setMessageTypeFilter] = useState<MessageType | "">("");
   const [page, setPage] = useState(1);
   const pageSize = 20;
-  const { data, isLoading } = useCustomMessagesQuery(page, pageSize, nameFilter || undefined);
+  const { data, isLoading } = useCustomMessagesQuery(
+    page,
+    pageSize,
+    nameFilter || undefined,
+    messageTypeFilter || undefined
+  );
   const form = useForm<CustomMessageFormValues>({
     resolver: zodResolver(customMessageSchema),
     defaultValues: messageDefaults
@@ -231,7 +238,7 @@ export function CustomMessagesPanel() {
   }, [editMessageType, setEditHasFile]);
   useEffect(() => {
     setPage(1);
-  }, [nameFilter]);
+  }, [nameFilter, messageTypeFilter]);
 
   const columns = useMemo<ColumnDef<CustomMessage>[]>(() => {
     return [
@@ -397,17 +404,36 @@ export function CustomMessagesPanel() {
       <AuthGate>
         <div className="space-y-4">
           <div className="flex flex-col gap-3 rounded-2xl border bg-muted/30 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <Input
-                  placeholder="Título da mensagem"
-                  value={nameInput}
-                  onChange={(event) => setNameInput(event.target.value)}
-                  className="w-56"
-                />
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="space-y-1">
+                  <p className="text-xs text-muted-foreground">Título da mensagem</p>
+                  <Input
+                    placeholder="Digite o título da mensagem..."
+                    value={nameInput}
+                    onChange={(event) => setNameInput(event.target.value)}
+                    className="w-56"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs text-muted-foreground">Tipo de mensagem</p>
+                  <select
+                    className="h-10 w-48 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    value={messageTypeInput}
+                    onChange={(event) => setMessageTypeInput(event.target.value as MessageType | "")}
+                  >
+                    <option value="">Todos</option>
+                    {Object.entries(messageTypeLabel).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <Button
                   onClick={() => {
                     setNameFilter(nameInput.trim());
+                    setMessageTypeFilter(messageTypeInput);
                     setPage(1);
                   }}
                 >
