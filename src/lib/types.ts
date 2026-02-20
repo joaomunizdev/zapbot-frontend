@@ -58,6 +58,7 @@ export type MessageFlow = {
   id: number;
   name: string;
   description: string | null;
+  instance_name: string;
   steps: MessageFlowStep[];
   created_at: string;
   updated_at: string;
@@ -73,6 +74,14 @@ export type CreateMessageFlowPayload = {
   description?: string | null;
   instance_name: string;
   steps: MessageFlowStepInput[];
+};
+
+export type PaginatedResponse<T> = {
+  items: T[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
 };
 
 export type CreateEvolutionApiInstancePayload = {
