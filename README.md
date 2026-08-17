@@ -1,148 +1,274 @@
-<div align="center"> <a href="https://github.com/kailong321200875/vue-element-plus-admin"> <img width="100" src="./public/logo.png"> </a> <br> <br>
+<div align="center">
+  <img src="./public/logo_light.svg" alt="ZapBot" width="180" />
 
-[![license](https://img.shields.io/github/license/kailong321200875/vue-element-plus-admin.svg)](LICENSE) [![repo-size](https://img.shields.io/github/repo-size/kailong321200875/vue-element-plus-admin.svg)](repo-size) [![last-commit](https://img.shields.io/github/last-commit/kailong321200875/vue-element-plus-admin.svg)](last-commit) [![stars](https://img.shields.io/github/stars/kailong321200875/vue-element-plus-admin.svg)](stars) [![forks](https://img.shields.io/github/forks/kailong321200875/vue-element-plus-admin.svg)](forks) [![release](https://img.shields.io/github/release/kailong321200875/vue-element-plus-admin.svg)](release) [![watchers](https://img.shields.io/github/watchers/kailong321200875/vue-element-plus-admin.svg)](watchers)
+  # ZapBot Frontend
 
-<h1>vue-element-plus-admin</h1>
+  Web interface for managing WhatsApp automation, reusable messages, messaging flows, and Evolution API instances.
 </div>
 
-**English** | [中文](./README.zh-CN.md)
+## Overview
 
-## Introduction
+ZapBot Frontend is the web application for the ZapBot automation platform. It provides a centralized interface for connecting WhatsApp instances, creating reusable messages, composing ordered messaging flows, managing users, and importing existing automation backups.
 
-vue-element-plus-admin is a free and open source middle and background template based on `element-plus`. Developed using the latest mainstream technologies such as `vue3`, `vite` and `typescript`, the out of the box middle and background front-end solution can be used as the starting template of the project and learning reference. And always pay attention to the latest technological trends and update them as soon as possible.
+The application communicates with the ZapBot Backend API and uses the Evolution API indirectly through the backend to handle WhatsApp connections and message delivery.
 
-vue-element-plus-admin is positioned as a background integration scheme, which is not suitable for secondary development as a basic template. Because it integrates many functions that you may not use, it will cause a lot of code redundancy. If your project doesn't pay attention to this problem, you can also directly carry out secondary development based on it.
+## Main Features
 
-If you need a basic template, please switch to the `mini` branch. `mini` simply integrates some common layout functions such as layout and dynamic menu, which is more suitable for developers to carry out secondary development.
+- User registration and authentication with access and refresh tokens
+- Protected dashboard routes and persistent user sessions
+- WhatsApp instance creation and management
+- QR Code connection flow for Evolution API instances
+- Instance connection status monitoring, logout, and deletion
+- Custom message management
+- Support for reusable text and media messages
+- Ordered message flow creation and editing
+- Visual flow representation using React Flow
+- Flow filtering and pagination
+- User management
+- Backup import associated with a WhatsApp instance
+- XLSX export for invalid records returned during imports
+- Responsive interface with light and dark theme support
 
-## Feature
+## Tech Stack
 
-- **State of The Art Development**：Use front-end front-end technology development such as Vue3/vite4
-- **TypeScript**: Application-level JavaScript language
-- **Theming**: Configurable themes
-- **International**：Built-in complete internationalization program
-- **Mock Server** Built-in mock data scheme
-- **Authority** Built-in complete dynamic routing permission generation scheme.
-- **Component** Multiple commonly used components are encapsulated twice
-- **Examples** Built-in rich examples
+| Category | Technology |
+| --- | --- |
+| Framework | Next.js 16 |
+| UI | React 19 |
+| Language | TypeScript |
+| Styling | Tailwind CSS |
+| UI primitives | Radix UI |
+| Server state | TanStack Query |
+| Tables | TanStack Table |
+| Forms | React Hook Form |
+| Validation | Zod |
+| Flow visualization | React Flow |
+| Icons | Lucide React |
+| Theme | next-themes |
 
-## Preview
+## Architecture
 
-- [vue-element-plus-admin](https://element-plus-admin.cn/) - Full version of the github site
-- [vue-element-plus-admin](https://kailong110120130.gitee.io/vue-element-plus-admin) - Full version of the gitee site
+The project uses the Next.js App Router and organizes business functionality by feature.
 
-account: **admin/admin**
-
-Online examples do not apply to menu filtering by default, but directly use Static routing
-
-## Documentation
-
-[Document Github](https://element-plus-admin-doc.cn/)
-
-[Document Gitee](https://kailong110120130.gitee.io/vue-element-plus-admin-doc)
-
-## Preparation
-
-- [node](http://nodejs.org/) and [git](https://git-scm.com/) - Project development environment
-- [Vite](https://vitejs.dev/) - Familiar with vite features
-- [Vue3](https://v3.vuejs.org/) - Familiar with Vue basic syntax
-- [TypeScript](https://www.typescriptlang.org/) - Familiar with the basic syntax of `TypeScript`
-- [Es6+](http://es6.ruanyifeng.com/) - Familiar with es6 basic syntax
-- [Vue-Router-Next](https://next.router.vuejs.org/) - Familiar with the basic use of vue-router
-- [Element-Plus](https://element-plus.org/) - Familiar with the basic use of element-plus
-- [Mock.js](https://github.com/nuysoft/Mock) - mockjs basic syntax
-
-## Install and use
-
-- Get the project code
-
-```bash
-git clone https://github.com/kailong321200875/vue-element-plus-admin.git
+```text
+src/
+├── app/
+│   ├── dashboard/
+│   │   ├── flowdetails/
+│   │   ├── flows/
+│   │   ├── messages/
+│   │   └── whatsapp/
+│   ├── register/
+│   ├── layout.tsx
+│   └── page.tsx
+├── components/
+│   ├── shared/
+│   ├── theme/
+│   └── ui/
+├── features/
+│   ├── auth/
+│   ├── custom-messages/
+│   ├── dashboard/
+│   ├── evolution/
+│   ├── health/
+│   ├── imports/
+│   ├── layout/
+│   ├── message-flows/
+│   └── users/
+├── lib/
+└── providers/
 ```
 
-- Installation dependencies
+Each feature generally contains its own API functions, hooks, and UI components:
 
-```bash
-cd vue-element-plus-admin
-
-pnpm install
-
+```text
+feature/
+├── api/
+├── components/
+└── hooks/
 ```
 
-- run
+This keeps HTTP communication, data-fetching logic, and presentation concerns separated while keeping related code close together.
 
-```bash
-pnpm run dev
+## Authentication Flow
+
+Authentication is handled by the backend with JWT access and refresh tokens.
+
+```text
+Login
+  ↓
+Access token + Refresh token
+  ↓
+AuthProvider
+  ↓
+Local storage persistence
+  ↓
+Authenticated API requests
+  ↓
+Protected dashboard
 ```
 
-- build
+The frontend also registers a centralized unauthorized-response handler. When the API returns HTTP `401`, the local session is cleared and the user is redirected to the login page.
 
-```bash
-pnpm run build:pro
+## WhatsApp / Evolution API Flow
+
+The frontend never communicates directly with the Evolution API. Requests are sent to the ZapBot Backend, which owns the Evolution API integration.
+
+```text
+ZapBot Frontend
+      ↓
+ZapBot Backend
+      ↓
+Evolution API
+      ↓
+WhatsApp
 ```
 
-## Change Log
+From the dashboard, users can:
 
-[CHANGELOG](./CHANGELOG.md)
+1. Create a messaging instance.
+2. Request its QR Code.
+3. Connect the instance to WhatsApp.
+4. Check its connection state.
+5. Send messages through the backend.
+6. Disconnect or delete an instance.
 
-## How to contribute
+## Message Flows
 
-<a href="https://github.com/kailong321200875/vue-element-plus-admin/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=kailong321200875/vue-element-plus-admin" />
-</a>
+Message flows are composed of ordered reusable messages associated with an Evolution API instance.
 
-You can [Raise an issue](https://github.com/kailong321200875/vue-element-plus-admin/issues/new) Or submit a Pull Request.
+A typical flow looks like:
 
-**Pull Request:**
+```text
+Trigger / execution
+      ↓
+Step 1 - Welcome message
+      ↓
+Step 2 - Image or audio
+      ↓
+Step 3 - Follow-up message
+```
 
-1. Fork code
-2. Create your own branch: `git checkout -b feat/xxxx`
-3. Submit your changes: `git commit -am 'feat(function): add xxxxx'`
-4. Push your branch: `git push origin feat/xxxx`
-5. submit `pull request`
+The frontend validates flow steps before submission and prevents duplicated step order values. Flow details can also be visualized using React Flow.
 
-## Git Contribution submission specification
+## Environment Variables
 
-- `feat` New features
-- `fix` Fix bugs
-- `docs` document
-- `style` Format and style (changes that do not affect code operation)
-- `refactor` Refactor
-- `perf` Optimize related, such as improving performance and experience
-- `test` Add test
-- `build` Compilation related modifications, changes to project construction or dependencies
-- `ci` Continuous integration modification
-- `chore` Changes in the construction process or auxiliary tools
-- `revert` Rollback to previous version
-- `workflow` Workflow improvement
-- `mod` Uncertain modification classification
-- `wip` Under development
-- `types` type
+Create a local environment file from the example:
 
-## Browser support
+```bash
+cp .env.example .env.local
+```
 
-The `Chrome 80+` browser is recommended for local development
+Available variable:
 
-Support modern browsers, not IE
+```env
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
+```
 
-| [<img src="https://raw.githubusercontent.com/alrra/browser-logos/master/src/archive/internet-explorer_9-11/internet-explorer_9-11_48x48.png" alt=" Edge" width="24px" height="24px" />](http://godban.github.io/browsers-support-badges/)</br>IE | [<img src="https://raw.githubusercontent.com/alrra/browser-logos/master/src/edge/edge_48x48.png" alt=" Edge" width="24px" height="24px" />](http://godban.github.io/browsers-support-badges/)</br>Edge | [<img src="https://raw.githubusercontent.com/alrra/browser-logos/master/src/firefox/firefox_48x48.png" alt="Firefox" width="24px" height="24px" />](http://godban.github.io/browsers-support-badges/)</br>Firefox | [<img src="https://raw.githubusercontent.com/alrra/browser-logos/master/src/chrome/chrome_48x48.png" alt="Chrome" width="24px" height="24px" />](http://godban.github.io/browsers-support-badges/)</br>Chrome | [<img src="https://raw.githubusercontent.com/alrra/browser-logos/master/src/safari/safari_48x48.png" alt="Safari" width="24px" height="24px" />](http://godban.github.io/browsers-support-badges/)</br>Safari |
-| :-: | :-: | :-: | :-: | :-: |
-| not support | last 2 versions | last 2 versions | last 2 versions | last 2 versions |
+| Variable | Description |
+| --- | --- |
+| `NEXT_PUBLIC_API_BASE_URL` | Base URL of the ZapBot Backend API |
 
-## Donate
+## Requirements
 
-If you find this project helpful, welcome sponsorship to show your support~
+- Node.js 20+ recommended
+- npm
+- ZapBot Backend running and accessible
 
-[Paypal Me](https://www.paypal.com/paypalme/ckl94)
+## Installation
 
-<img src="https://github.com/kailong321200875/my-image/raw/master/pay.jpg" />
+Clone the repository:
 
-### My QR code
+```bash
+git clone https://github.com/joaomunizdev/zapbot-frontend.git
+cd zapbot-frontend
+```
 
-If you have any project cooperation or outsourcing, please scan the code to add me as a friend and leave a note of your purpose.
+Install the dependencies:
 
-<img src="https://github.com/kailong321200875/my-image/raw/master/me.jpg" />
+```bash
+npm install
+```
+
+Create the environment file:
+
+```bash
+cp .env.example .env.local
+```
+
+## Running Locally
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+The application will be available at:
+
+```text
+http://localhost:3001
+```
+
+Make sure the backend URL configured in `NEXT_PUBLIC_API_BASE_URL` is reachable from the browser.
+
+## Production Build
+
+Create a production build:
+
+```bash
+npm run build
+```
+
+Start the production server:
+
+```bash
+npm run start
+```
+
+The production server also runs on port `3001` by default according to the project scripts.
+
+## Linting
+
+Run ESLint with:
+
+```bash
+npm run lint
+```
+
+## Backend Integration
+
+The frontend consumes endpoints related to:
+
+- Authentication and token refresh
+- Users
+- Custom messages
+- Message flows
+- Evolution API instances
+- WhatsApp connection state and QR Codes
+- Message sending
+- Backup imports
+
+Example API base URL:
+
+```text
+http://localhost:8000
+```
+
+The FastAPI interactive documentation is available from the backend in development mode at:
+
+```text
+http://localhost:8000/docs
+```
+
+## Related Repository
+
+Backend API:
+
+```text
+https://github.com/joaomunizdev/zapbot-back
+```
 
 ## License
 
-[MIT](./LICENSE)
+No explicit license file is currently included in this repository. Add a license before distributing or accepting external contributions under specific licensing terms.
